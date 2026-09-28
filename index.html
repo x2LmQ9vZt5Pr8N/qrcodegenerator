@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Print Sheet Auto-Arrangement &amp; Optimization | 305×457 mm (12×18") Sticker Production</title>
+  <meta name="description" content="Professional print sheet auto-arrangement, rotation optimizer, and print-ready PDF generator for 304.8 × 457.2 mm (12×18 in) sheets." />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header Navigation Bar -->
+    <header class="app-header">
+      <div class="brand-section">
+        <div class="brand-logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <rect x="7" y="7" width="3" height="3"></rect>
+            <rect x="14" y="7" width="3" height="3"></rect>
+            <rect x="7" y="14" width="3" height="3"></rect>
+            <rect x="14" y="14" width="3" height="3"></rect>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PRINT SHEET OPTIMIZER</div>
+        </div>
+        <span class="brand-badge">305 × 457 mm PRO</span>
+      </div>
+
+      <!-- Pipeline Tracker -->
+      <nav class="pipeline-tracker">
+        <div class="pipe-step completed" id="stepIndicator1">
+          <span>1. Label</span>
+        </div>
+        <span class="pipe-arrow">›</span>
+        <div class="pipe-step active" id="stepIndicator2">
+          <span>2. Size &amp; QR</span>
+        </div>
+        <span class="pipe-arrow">›</span>
+        <div class="pipe-step" id="stepIndicator3">
+          <span>3. Sheet &amp; Batch</span>
+        </div>
+        <span class="pipe-arrow">›</span>
+        <div class="pipe-step" id="stepIndicator4">
+          <span>4. Optimize &amp; Export</span>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn-tool" id="btnDirectPrint" title="Print Directly (100% Scale)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      <!-- Left Sidebar: Configuration Controls -->
+      <aside class="sidebar-controls">
+        
+        <!-- STEP 1: Upload Sticker / Label Artwork -->
+        <section class="step-card" id="cardStep1">
+          <div class="step-card-header">
+            <div class="step-title-group">
+              <div class="step-number-tag">1</div>
+              <div>
+                <h2 class="step-title">Upload Sticker Artwork</h2>
+                <p class="step-subtitle">Upload your label or pick a sample preset</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="upload-dropzone" id="dropzoneEl">
+            <input type="file" id="fileInput" accept="image/*,.svg" style="display: none;" />
+            <div class="dropzone-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="dropzone-text">Click or Drag &amp; Drop Image</div>
+            <div class="dropzone-hint">Supports PNG, JPG, WebP, SVG (High-Res 300+ DPI recommended)</div>
+          </div>
+
+          <!-- Sample Templates -->
+          <div class="sample-presets-container">
+            <span class="preset-title-label">Or Pick a Sample Design:</span>
+            <div class="preset-pills-grid" id="samplePresetsGrid"></div>
+          </div>
+        </section>
+
+        <!-- STEP 2: Sticker Dimensions -->
+        <section class="step-card" id="cardStep2">
+          <div class="step-card-header">
+            <div class="step-title-group">
+              <div class="step-number-tag">2</div>
+              <div>
+                <h2 class="step-title">Sticker Physical Size</h2>
+                <p class="step-subtitle">Exact physical dimensions for printing</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fixed Aspect Ratio Status Bar -->
+          <div class="aspect-ratio-status-bar" id="aspectRatioStatusBar">
+            <div class="aspect-ratio-info">
+              <span class="lock-icon" id="aspectLockIcon">🔒</span>
+              <span class="aspect-text" id="aspectRatioText">Aspect Ratio: Fixed to Design (1.33 : 1)</span>
+            </div>
+            <button type="button" class="btn-toggle-aspect" id="btnToggleAspectLock" title="Click to toggle proportional aspect lock">
+              Locked
+            </button>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label class="input-label" for="inpStickerWidth">
+                Width <span class="input-unit">mm</span>
+              </label>
+              <input type="number" id="inpStickerWidth" class="input-field" value="100" min="5" max="500" step="1" />
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="inpStickerHeight">
+                Height <span class="input-unit">mm</span>
+              </label>
+              <input type="number" id="inpStickerHeight" class="input-field" value="75" min="5" max="500" step="1" />
+            </div>
+          </div>
+
+          <!-- Common Sticker Size Chips (in mm) -->
+          <div class="size-presets-grid">
+            <button type="button" class="btn-size-chip" data-w="50" data-h="50">50 × 50 mm</button>
+            <button type="button" class="btn-size-chip" data-w="75" data-h="50">75 × 50 mm</button>
+            <button type="button" class="btn-size-chip" data-w="75" data-h="75">75 × 75 mm</button>
+            <button type="button" class="btn-size-chip" data-w="100" data-h="50">100 × 50 mm</button>
+            <button type="button" class="btn-size-chip active" data-w="100" data-h="75">100 × 75 mm</button>
+            <button type="button" class="btn-size-chip" data-w="100" data-h="100">100 × 100 mm</button>
+            <button type="button" class="btn-size-chip" data-w="100" data-h="150">100 × 150 mm</button>
+            <button type="button" class="btn-size-chip" data-w="120" data-h="80">120 × 80 mm</button>
+          </div>
+        </section>
+
+        <!-- STEP 3: QR Position & Styling -->
+        <section class="step-card" id="cardStep3">
+          <div class="step-card-header">
+            <div class="step-title-group">
+              <div class="step-number-tag">3</div>
+              <div>
+                <h2 class="step-title">QR Position &amp; Styling</h2>
+                <p class="step-subtitle">Position once — placed on every sticker</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Background Style Mode Selector (Prominent) -->
+          <div class="qr-bg-mode-bar">
+            <span class="preset-title-label">QR Background Style:</span>
+            <div class="qr-bg-btn-group" id="qrBgBtnGroup">
+              <button type="button" class="btn-qr-bg-mode active" data-mode="transparent" id="btnBgTransparent" title="Artwork shows directly through the QR code">
+                <span class="bg-mode-icon">🏁</span> Transparent Background
+              </button>
+              <button type="button" class="btn-qr-bg-mode" data-mode="white_box" id="btnBgWhiteBox" title="White rounded card with shadow">
+                <span class="bg-mode-icon">⬜</span> White Card Box
+              </button>
+              <button type="button" class="btn-qr-bg-mode" data-mode="solid_white" id="btnBgSolidWhite" title="Solid white QR modules">
+                <span class="bg-mode-icon">⏹</span> Solid White
+              </button>
+            </div>
+          </div>
+
+          <!-- QR Foreground Color Bar -->
+          <div class="qr-color-bar">
+            <span class="preset-title-label">QR Code Color:</span>
+            <div class="qr-color-swatches" id="qrColorSwatches">
+              <button type="button" class="btn-color-swatch active" data-color="#000000" style="--swatch-color: #000000;" title="Classic Black">Black</button>
+              <button type="button" class="btn-color-swatch" data-color="#ffffff" style="--swatch-color: #ffffff; color: #f8fafc;" title="Pure White (best for dark labels)">White</button>
+              <button type="button" class="btn-color-swatch" data-color="#0f172a" style="--swatch-color: #0f172a;" title="Navy Blue">Navy</button>
+              <button type="button" class="btn-color-swatch" data-color="#f59e0b" style="--swatch-color: #f59e0b;" title="Warm Amber / Gold">Gold</button>
+              <label class="custom-color-picker-label" title="Custom Hex Color">
+                <input type="color" id="inpCustomQrColor" value="#000000" class="custom-color-input" />
+                <span>Custom</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Interactive QR Canvas Placement Box -->
+          <div id="qrPlacementEditorContainer"></div>
+
+          <!-- Detailed QR Styling Accordion -->
+          <div style="margin-top: 10px;">
+            <button type="button" class="accordion-toggle" id="btnToggleQrOptions">
+              <span>Advanced QR &amp; Serial Number Settings</span>
+              <span id="qrAccordionArrow">▾</span>
+            </button>
+            <div class="accordion-content" id="qrOptionsContent">
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpQrSize">QR Size <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpQrSize" class="input-field" value="25" min="8" max="150" step="1" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="selErrorCorrection">Correction Level</label>
+                  <select id="selErrorCorrection" class="input-field">
+                    <option value="L">L (7% Recovery)</option>
+                    <option value="M" selected>M (15% Recovery - Standard)</option>
+                    <option value="Q">Q (25% Recovery)</option>
+                    <option value="H">H (30% Recovery - High)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="selQrBgModeDropdown">Background Mode</label>
+                  <select id="selQrBgModeDropdown" class="input-field">
+                    <option value="transparent" selected>Transparent (Artwork Shows Through)</option>
+                    <option value="white_box">White Card Box (Padded)</option>
+                    <option value="solid_white">Solid White</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpQrMargin">Quiet Zone Margin</label>
+                  <select id="inpQrMargin" class="input-field">
+                    <option value="0" selected>0 (Flush / No Border)</option>
+                    <option value="1">1 Module (Compact)</option>
+                    <option value="2">2 Modules (Standard)</option>
+                    <option value="4">4 Modules (Wide)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpSerialFormat">Serial Label Format</label>
+                  <input type="text" id="inpSerialFormat" class="input-field" value="{code}" placeholder="{code} or SN: {code}" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="selSerialPos">Serial Position</label>
+                  <select id="selSerialPos" class="input-field">
+                    <option value="bottom" selected>Below QR Code</option>
+                    <option value="top">Above QR Code</option>
+                    <option value="center-bottom-sticker">Bottom of Sticker</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpShowSerial">Show Serial Text</label>
+                  <select id="inpShowSerial" class="input-field">
+                    <option value="true" selected>Yes (Print Serial)</option>
+                    <option value="false">No (QR Code Only)</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpTextContrast">Serial Text Contrast</label>
+                  <select id="inpTextContrast" class="input-field">
+                    <option value="shadow" selected>Subtle Shadow</option>
+                    <option value="tag">High-Contrast Tag</option>
+                    <option value="none">Plain</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 4: Starting Code & Batch Quantity -->
+        <section class="step-card" id="cardStep4">
+          <div class="step-card-header">
+            <div class="step-title-group">
+              <div class="step-number-tag">4</div>
+              <div>
+                <h2 class="step-title">Sequential QR &amp; Quantity</h2>
+                <p class="step-subtitle">Continuous numbering across all sheets</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label class="input-label" for="inpStartingCode">Starting Code</label>
+              <input type="text" id="inpStartingCode" class="input-field" value="A00001" placeholder="e.g. A00001, BATCH-001" />
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="inpTotalStickers">Number of Stickers</label>
+              <input type="number" id="inpTotalStickers" class="input-field" value="100" min="1" max="10000" step="1" />
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 5 & 6: Sheet Dimensions, Margins & Gaps -->
+        <section class="step-card" id="cardStep5">
+          <div class="step-card-header">
+            <div class="step-title-group">
+              <div class="step-number-tag">5</div>
+              <div>
+                <h2 class="step-title">Sheet &amp; Cutting Options</h2>
+                <p class="step-subtitle">Standard 304.8 × 457.2 mm (12×18") print sheet</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-group">
+              <label class="input-label" for="inpSheetWidth">Sheet Width <span class="input-unit">mm</span></label>
+              <input type="number" id="inpSheetWidth" class="input-field" value="304.8" min="50" max="1200" step="1" />
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="inpSheetHeight">Sheet Height <span class="input-unit">mm</span></label>
+              <input type="number" id="inpSheetHeight" class="input-field" value="457.2" min="50" max="1200" step="1" />
+            </div>
+          </div>
+
+          <!-- Margins & Gaps Accordion -->
+          <div style="margin-top: 6px;">
+            <button type="button" class="accordion-toggle" id="btnToggleMarginOptions">
+              <span>Margins, Gaps &amp; Crop Marks</span>
+              <span id="marginAccordionArrow">▾</span>
+            </button>
+            <div class="accordion-content" id="marginOptionsContent">
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpGapH">Horizontal Gap <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpGapH" class="input-field" value="0.0" min="0" max="50" step="0.5" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpGapV">Vertical Gap <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpGapV" class="input-field" value="0.0" min="0" max="50" step="0.5" />
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpMarginTop">Top Margin <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpMarginTop" class="input-field" value="0.0" min="0" max="100" step="1" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpMarginBottom">Bottom Margin <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpMarginBottom" class="input-field" value="0.0" min="0" max="100" step="1" />
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpMarginLeft">Left Margin <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpMarginLeft" class="input-field" value="0.0" min="0" max="100" step="1" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpMarginRight">Right Margin <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpMarginRight" class="input-field" value="0.0" min="0" max="100" step="1" />
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpCropMarks">Cut / Crop Marks</label>
+                  <select id="inpCropMarks" class="input-field">
+                    <option value="true" selected>Yes (Print Crop Marks)</option>
+                    <option value="false">No (Border Only)</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="selOrientationMode">Orientation Rule</label>
+                  <select id="selOrientationMode" class="input-field">
+                    <option value="auto" selected>Auto Optimal (Max Stickers)</option>
+                    <option value="normal">Force Normal Orientation</option>
+                    <option value="rotated">Force Rotated 90°</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 7: Master Trigger Button -->
+        <button type="button" class="btn-master-generate" id="btnMasterOptimize">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+          OPTIMIZE &amp; GENERATE
+        </button>
+
+        <!-- STEP 8: Optimization HUD Results -->
+        <div class="optimization-hud" id="hudSection">
+          <div class="hud-header">
+            <span class="hud-title">⚡ Layout Optimization Engine</span>
+            <span class="badge-pill badge-primary" id="hudOptimalBadge">OPTIMAL FOUND</span>
+          </div>
+
+          <div class="hud-grid-metrics">
+            <div class="hud-metric-item">
+              <div class="hud-metric-label">Sheet Size</div>
+              <div class="hud-metric-val" id="hudSheetSize">304.8 × 457.2 mm</div>
+            </div>
+            <div class="hud-metric-item">
+              <div class="hud-metric-label">Sticker Size</div>
+              <div class="hud-metric-val" id="hudStickerSize">100 × 75 mm</div>
+            </div>
+            <div class="hud-metric-item">
+              <div class="hud-metric-label">Layout Grid</div>
+              <div class="hud-metric-val highlight" id="hudLayoutGrid">3 cols × 5 rows</div>
+            </div>
+            <div class="hud-metric-item">
+              <div class="hud-metric-label">Per Sheet</div>
+              <div class="hud-metric-val success" id="hudPerSheet">15 stickers</div>
+            </div>
+            <div class="hud-metric-item">
+              <div class="hud-metric-label">Total Required</div>
+              <div class="hud-metric-val" id="hudTotalReq">100 stickers</div>
+            </div>
+            <div class="hud-metric-item">
+              <div class="hud-metric-label">Sheets Required</div>
+              <div class="hud-metric-val highlight" id="hudSheetsReq">7 sheets</div>
+            </div>
+            <div class="hud-metric-item" style="grid-column: span 2;">
+              <div class="hud-metric-label">Last Sheet Capacity</div>
+              <div class="hud-metric-val" id="hudLastSheet">10 stickers (5 empty slots)</div>
+            </div>
+          </div>
+
+          <div class="hud-efficiency-bar">
+            <div class="hud-efficiency-fill" id="hudEffBarFill" style="width: 88.9%;"></div>
+          </div>
+          <div class="hud-efficiency-text">
+            <span>Area Utilization: <strong id="hudEffPct">88.9%</strong></span>
+            <span>Unused Space: <strong id="hudUnusedSq">155 cm²</strong></span>
+          </div>
+        </div>
+
+        <!-- STEP 9: Export Download Center -->
+        <section class="step-card" id="cardStep9">
+          <div class="step-card-header">
+            <div class="step-title-group">
+              <div class="step-number-tag">9</div>
+              <div>
+                <h2 class="step-title">Download &amp; Export</h2>
+                <p class="step-subtitle">100% exact scale print-ready formats</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="export-actions-grid">
+            <button type="button" class="btn-export-action btn-export-print" id="btnExportPrintModal">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+              PRINT SHEETS (305×457 mm)
+            </button>
+            <button type="button" class="btn-export-action btn-export-pdf" id="btnExportPdf">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              PRINT-READY CMYK PDF (305×457 mm)
+            </button>
+            <button type="button" class="btn-export-action" id="btnExportCurrentPng">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              Current PNG Sheet
+            </button>
+            <button type="button" class="btn-export-action" id="btnExportAllPngs">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"></path></svg>
+              All PNG Sheets (ZIP)
+            </button>
+            <button type="button" class="btn-export-action" id="btnExportIndividualStickers">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m10 15 5-3-5-3v6Z"></path></svg>
+              Individual Stickers (ZIP)
+            </button>
+            <button type="button" class="btn-export-action" id="btnExportMasterZip">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              MASTER ZIP BUNDLE
+            </button>
+          </div>
+        </section>
+
+      </aside>
+
+      <!-- Right Main Area: Print Preview Canvas & Inspection -->
+      <section class="preview-workspace-area">
+        <div id="sheetPreviewMount" style="width: 100%; height: 100%;"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Progress Modal for Exporting -->
+  <div class="modal-backdrop" id="exportProgressModal">
+    <div class="modal-dialog">
+      <h3 class="modal-title" id="exportModalTitle">Generating Print Package...</h3>
+      <div class="modal-body">
+        <div class="export-progress-bar">
+          <div class="export-progress-fill" id="exportProgressFill"></div>
+        </div>
+        <div class="export-status-text" id="exportStatusText">Preparing high-resolution buffers...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Sticker Inspector Modal -->
+  <div class="modal-backdrop" id="stickerInspectorModal">
+    <div class="modal-dialog">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 class="modal-title" id="inspModalTitle">Sticker Inspection</h3>
+        <button type="button" class="btn-tool" id="btnCloseInspModal">✕</button>
+      </div>
+      <div class="inspector-card">
+        <div class="inspector-canvas-box">
+          <canvas id="inspCanvas"></canvas>
+        </div>
+        <div style="width: 100%; font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;" id="inspMetaText">
+          <!-- Populated dynamically -->
+        </div>
+        <button type="button" class="btn-master-generate" id="btnDownloadSingleInspSticker" style="height: 40px; font-size: 0.85rem;">
+          Download This Sticker PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Options Modal -->
+  <div class="modal-backdrop" id="printOptionsModal">
+    <div class="modal-dialog print-modal-dialog">
+      <div class="print-modal-header">
+        <div class="print-modal-title-group">
+          <div class="print-icon-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title">Print 305 × 457 mm (12×18") Sticker Sheets</h3>
+            <p class="print-modal-subtitle">Exact 100% physical scale • Clean print isolation</p>
+          </div>
+        </div>
+        <button type="button" class="btn-tool" id="btnClosePrintModal">✕</button>
+      </div>
+
+      <div class="print-modal-body">
+        <!-- Scope selection -->
+        <div class="print-option-group">
+          <label class="print-option-label">Sheets to Print:</label>
+          <div class="print-scope-selector">
+            <label class="print-radio-pill active" id="pillScopeAll">
+              <input type="radio" name="printScope" value="all" checked />
+              <span class="pill-title">All Sheets</span>
+              <span class="pill-meta" id="lblPrintScopeAllInfo">7 Sheets (100 stickers)</span>
+            </label>
+            <label class="print-radio-pill" id="pillScopeCurrent">
+              <input type="radio" name="printScope" value="current" />
+              <span class="pill-title">Current Sheet Only</span>
+              <span class="pill-meta" id="lblPrintScopeCurrentInfo">Sheet 1 (15 stickers)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Print Method Selection -->
+        <div class="print-option-group">
+          <label class="print-option-label">Print Method:</label>
+          <div class="print-methods-grid">
+            <div class="print-method-card active" id="cardMethodBrowser" data-method="browser">
+              <div class="method-card-badge">DIRECT TO PRINTER</div>
+              <div class="method-card-icon">🖨️</div>
+              <div class="method-card-title">Browser Print (100% Scale)</div>
+              <div class="method-card-desc">Renders clean 300 DPI sheets directly into the browser print dialog. Zero UI clutter or overlay boxes.</div>
+              <div class="method-card-tag">Best for desktop printers</div>
+            </div>
+
+            <div class="print-method-card" id="cardMethodPdf" data-method="pdf">
+              <div class="method-card-badge pro">PRINT SHOP PRO</div>
+              <div class="method-card-icon">📄</div>
+              <div class="method-card-title">Print via Vector PDF</div>
+              <div class="method-card-desc">Generates exact 304.8 × 457.2 mm (864 × 1296 pt) PDF with crop marks, calibration marks & auto-print trigger.</div>
+              <div class="method-card-tag">Best for RIP & production printers</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Print Instructions / Setup Guide -->
+        <div class="print-guide-box">
+          <div class="print-guide-header">
+            <span class="guide-icon">💡</span>
+            <strong>Important Printer Settings for 100% Exact Alignment:</strong>
+          </div>
+          <ul class="print-guide-list">
+            <li><strong>Paper Size:</strong> Select <code>305 × 457 mm</code> / <code>12 × 18 in</code> (or <code>Arch B / Super B</code>).</li>
+            <li><strong>Scale:</strong> Set to <strong>100% / Actual Size</strong> (do NOT use "Fit to page" or "Shrink to fit").</li>
+            <li><strong>Margins:</strong> Set to <strong>None / Minimum</strong>.</li>
+            <li><strong>Background Graphics:</strong> Keep <strong>Checked (Enabled)</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="print-modal-footer">
+        <button type="button" class="btn-tool" id="btnCancelPrintModal" style="padding: 0 16px; height: 42px;">Cancel</button>
+        <button type="button" class="btn-master-generate" id="btnExecutePrint" style="margin: 0; height: 42px; padding: 0 24px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span id="lblExecutePrintText">Print 9 Sheets Now</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Isolated Print Container (Completely hidden on screen, sole visible element when printing) -->
+  <div id="printContainer" class="print-container" aria-hidden="true"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
