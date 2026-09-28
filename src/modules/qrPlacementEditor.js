@@ -68,7 +68,7 @@ export class QrPlacementEditor {
         <div class="qr-canvas-stage-wrapper">
           <div class="qr-canvas-stage" id="qrStage">
             <img id="qrLabelBackdrop" class="qr-label-backdrop" src="" alt="Label Backdrop" />
-            <div class="qr-box-handle" id="qrHandle" tabindex="0" role="button" aria-label="QR Code position. Click to select, then use Arrow Keys to adjust in millimeters.">
+            <div class="qr-box-handle" id="qrHandle" tabindex="0" role="button" aria-label="QR Code position. Click to select, then use Arrow Keys to adjust 0.01 mm.">
               <div class="qr-box-content" id="qrBoxContent">
                 <div class="qr-code-icon-placeholder">
                   <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -90,13 +90,13 @@ export class QrPlacementEditor {
         <div class="qr-nudge-bar" id="qrNudgeBar">
           <div class="nudge-hint-group">
             <span class="keyboard-icon">⌨</span>
-            <span class="nudge-hint-text" id="qrNudgeStatus">Click QR to select • <strong>Arrow Keys (↑ ↓ ← →)</strong>: 0.5 mm • Shift: 2 mm</span>
+            <span class="nudge-hint-text" id="qrNudgeStatus">Click QR to select • <strong>Arrow Keys (↑ ↓ ← →)</strong>: 0.01 mm • Shift: 0.10 mm</span>
           </div>
           <div class="nudge-buttons-group">
-            <button type="button" class="btn-nudge" data-dir="left" title="Nudge Left 0.5 mm (or ← key)">◀</button>
-            <button type="button" class="btn-nudge" data-dir="up" title="Nudge Up 0.5 mm (or ↑ key)">▲</button>
-            <button type="button" class="btn-nudge" data-dir="down" title="Nudge Down 0.5 mm (or ↓ key)">▼</button>
-            <button type="button" class="btn-nudge" data-dir="right" title="Nudge Right 0.5 mm (or → key)">▶</button>
+            <button type="button" class="btn-nudge" data-dir="left" title="Nudge Left 0.01 mm (or ← key)">◀</button>
+            <button type="button" class="btn-nudge" data-dir="up" title="Nudge Up 0.01 mm (or ↑ key)">▲</button>
+            <button type="button" class="btn-nudge" data-dir="down" title="Nudge Down 0.01 mm (or ↓ key)">▼</button>
+            <button type="button" class="btn-nudge" data-dir="right" title="Nudge Right 0.01 mm (or → key)">▶</button>
           </div>
         </div>
 
@@ -162,6 +162,9 @@ export class QrPlacementEditor {
     this.qrConfig = { ...this.qrConfig, ...newConfig };
     this.clampQrPosition();
     this.update();
+    if (this.nudgeStatusEl && this.isSelected) {
+      this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
+    }
   }
 
   getQrConfig() {
@@ -173,8 +176,15 @@ export class QrPlacementEditor {
     const maxSize = Math.min(this.stickerWidthMm, this.stickerHeightMm);
     this.qrConfig.sizeMm = Math.max(minSize, Math.min(maxSize, this.qrConfig.sizeMm || 25));
 
-    this.qrConfig.xMm = Math.max(0, Math.min(this.stickerWidthMm - this.qrConfig.sizeMm, this.qrConfig.xMm || 0));
-    this.qrConfig.yMm = Math.max(0, Math.min(this.stickerHeightMm - this.qrConfig.sizeMm, this.qrConfig.yMm || 0));
+    const maxX = Math.max(0, this.stickerWidthMm - this.qrConfig.sizeMm);
+    const maxY = Math.max(0, this.stickerHeightMm - this.qrConfig.sizeMm);
+
+    this.qrConfig.xMm = Math.max(0, Math.min(maxX, this.qrConfig.xMm || 0));
+    this.qrConfig.yMm = Math.max(0, Math.min(maxY, this.qrConfig.yMm || 0));
+
+    // Maintain clean 0.01 mm precision
+    this.qrConfig.xMm = Math.round(this.qrConfig.xMm * 100) / 100;
+    this.qrConfig.yMm = Math.round(this.qrConfig.yMm * 100) / 100;
 
     this.qrConfig.sizeInch = this.qrConfig.sizeMm / 25.4;
     this.qrConfig.xInch = this.qrConfig.xMm / 25.4;
@@ -211,19 +221,33 @@ export class QrPlacementEditor {
     this.clampQrPosition();
     this.update();
     this.onChange(this.qrConfig);
+
+    if (this.nudgeStatusEl) {
+      this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
+    }
   }
 
-  nudge(stepX, stepY, isShift = false) {
-    const stepMm = isShift ? 2.0 : 0.5; // 0.5 mm fine nudge, 2.0 mm with shift
-    this.qrConfig.xMm = parseFloat((this.qrConfig.xMm + (stepX * stepMm)).toFixed(2));
-    this.qrConfig.yMm = parseFloat((this.qrConfig.yMm + (stepY * stepMm)).toFixed(2));
+  nudge(stepX, stepY, isShift = false, isCtrl = false) {
+    // 0.01 mm precision from arrow key, 0.10 mm with Shift (10x), 1.0 mm with Ctrl
+    let stepMm = 0.01;
+    if (isCtrl) {
+      stepMm = 1.0;
+    } else if (isShift) {
+      stepMm = 0.10;
+    }
+
+    const newX = Math.round((this.qrConfig.xMm + (stepX * stepMm)) * 100) / 100;
+    const newY = Math.round((this.qrConfig.yMm + (stepY * stepMm)) * 100) / 100;
+
+    this.qrConfig.xMm = newX;
+    this.qrConfig.yMm = newY;
 
     this.clampQrPosition();
     this.update();
     this.onChange(this.qrConfig);
 
     if (this.nudgeStatusEl) {
-      this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(1)} mm • Y: ${this.qrConfig.yMm.toFixed(1)} mm (Size: ${Math.round(this.qrConfig.sizeMm)} mm)`;
+      this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
     }
   }
 
@@ -233,7 +257,7 @@ export class QrPlacementEditor {
       this.isSelected = true;
       this.handleEl.classList.add('is-focused');
       if (this.nudgeStatusEl) {
-        this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(1)} mm • Y: ${this.qrConfig.yMm.toFixed(1)} mm (Arrow keys: 0.5 mm • Shift: 2 mm)`;
+        this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
       }
     });
 
@@ -243,7 +267,7 @@ export class QrPlacementEditor {
       this.handleEl.focus();
       this.handleEl.classList.add('is-focused');
       if (this.nudgeStatusEl) {
-        this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(1)} mm • Y: ${this.qrConfig.yMm.toFixed(1)} mm (Arrow keys: 0.5 mm • Shift: 2 mm)`;
+        this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
       }
     });
 
@@ -253,12 +277,12 @@ export class QrPlacementEditor {
         this.isSelected = false;
         this.handleEl.classList.remove('is-focused');
         if (this.nudgeStatusEl) {
-          this.nudgeStatusEl.innerHTML = `Click QR to select • <strong>Arrow Keys (↑ ↓ ← →)</strong>: 0.5 mm • Shift: 2 mm`;
+          this.nudgeStatusEl.innerHTML = `Click QR to select • <strong>Arrow Keys (↑ ↓ ← →)</strong>: 0.01 mm • Shift: 0.10 mm`;
         }
       }
     });
 
-    // Keyboard Arrow Key Nudge Listener in mm
+    // Keyboard Arrow Key Nudge Listener: 0.01 mm adjustment
     window.addEventListener('keydown', (e) => {
       if (!this.isSelected) return;
 
@@ -270,11 +294,12 @@ export class QrPlacementEditor {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
         const isShift = e.shiftKey;
+        const isCtrl = e.ctrlKey || e.metaKey;
 
-        if (e.key === 'ArrowLeft') this.nudge(-1, 0, isShift);
-        else if (e.key === 'ArrowRight') this.nudge(1, 0, isShift);
-        else if (e.key === 'ArrowUp') this.nudge(0, -1, isShift);
-        else if (e.key === 'ArrowDown') this.nudge(0, 1, isShift);
+        if (e.key === 'ArrowLeft') this.nudge(-1, 0, isShift, isCtrl);
+        else if (e.key === 'ArrowRight') this.nudge(1, 0, isShift, isCtrl);
+        else if (e.key === 'ArrowUp') this.nudge(0, -1, isShift, isCtrl);
+        else if (e.key === 'ArrowDown') this.nudge(0, 1, isShift, isCtrl);
       }
     });
 
@@ -287,10 +312,12 @@ export class QrPlacementEditor {
         this.handleEl.classList.add('is-focused');
 
         const dir = btn.getAttribute('data-dir');
-        if (dir === 'left') this.nudge(-1, 0, false);
-        else if (dir === 'right') this.nudge(1, 0, false);
-        else if (dir === 'up') this.nudge(0, -1, false);
-        else if (dir === 'down') this.nudge(0, 1, false);
+        const isShift = e.shiftKey;
+        const isCtrl = e.ctrlKey || e.metaKey;
+        if (dir === 'left') this.nudge(-1, 0, isShift, isCtrl);
+        else if (dir === 'right') this.nudge(1, 0, isShift, isCtrl);
+        else if (dir === 'up') this.nudge(0, -1, isShift, isCtrl);
+        else if (dir === 'down') this.nudge(0, 1, isShift, isCtrl);
       });
     });
 
@@ -316,12 +343,15 @@ export class QrPlacementEditor {
       const yRatio = clickYPx / rect.height;
 
       const s = this.qrConfig.sizeMm;
-      this.qrConfig.xMm = (xRatio * this.stickerWidthMm) - (s / 2);
-      this.qrConfig.yMm = (yRatio * this.stickerHeightMm) - (s / 2);
+      this.qrConfig.xMm = Math.round(((xRatio * this.stickerWidthMm) - (s / 2)) * 100) / 100;
+      this.qrConfig.yMm = Math.round(((yRatio * this.stickerHeightMm) - (s / 2)) * 100) / 100;
 
       this.clampQrPosition();
       this.update();
       this.onChange(this.qrConfig);
+      if (this.nudgeStatusEl) {
+        this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
+      }
     });
 
     // Drag Handle on QR Box
@@ -355,12 +385,15 @@ export class QrPlacementEditor {
       const deltaXMm = (deltaXPx / rect.width) * this.stickerWidthMm;
       const deltaYMm = (deltaYPx / rect.height) * this.stickerHeightMm;
 
-      this.qrConfig.xMm = this.dragInitialQrXMm + deltaXMm;
-      this.qrConfig.yMm = this.dragInitialQrYMm + deltaYMm;
+      this.qrConfig.xMm = Math.round((this.dragInitialQrXMm + deltaXMm) * 100) / 100;
+      this.qrConfig.yMm = Math.round((this.dragInitialQrYMm + deltaYMm) * 100) / 100;
 
       this.clampQrPosition();
       this.update();
       this.onChange(this.qrConfig);
+      if (this.nudgeStatusEl) {
+        this.nudgeStatusEl.innerHTML = `<strong>Active:</strong> X: ${this.qrConfig.xMm.toFixed(2)} mm • Y: ${this.qrConfig.yMm.toFixed(2)} mm (Arrow keys: 0.01 mm • Shift: 0.10 mm)`;
+      }
     };
 
     const endDrag = () => {

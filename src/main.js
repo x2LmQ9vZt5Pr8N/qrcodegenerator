@@ -136,6 +136,7 @@ async function initApp() {
 
   // 5. Bind All Input Controls & Listeners
   bindControls();
+  syncQrInputsFromEditor();
 
   // 6. Run Initial Optimization
   recalculateLayout(true);
@@ -437,6 +438,25 @@ function bindControls() {
     recalculateLayout(false);
   });
 
+  // QR Position X and Y (0.01 mm precision)
+  const inpQrX = document.getElementById('inpQrX');
+  if (inpQrX) {
+    inpQrX.addEventListener('input', (e) => {
+      const val = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
+      qrEditor.setQrConfig({ xMm: val, xInch: val / 25.4 });
+      if (sheetPreview) sheetPreview.updateQrConfig(qrEditor.getQrConfig());
+    });
+  }
+
+  const inpQrY = document.getElementById('inpQrY');
+  if (inpQrY) {
+    inpQrY.addEventListener('input', (e) => {
+      const val = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
+      qrEditor.setQrConfig({ yMm: val, yInch: val / 25.4 });
+      if (sheetPreview) sheetPreview.updateQrConfig(qrEditor.getQrConfig());
+    });
+  }
+
   document.getElementById('selErrorCorrection').addEventListener('change', (e) => {
     qrEditor.setQrConfig({ errorCorrection: e.target.value });
     recalculateLayout(false);
@@ -625,6 +645,14 @@ function syncQrInputsFromEditor() {
   const inpQrSize = document.getElementById('inpQrSize');
   if (inpQrSize && document.activeElement !== inpQrSize) {
     inpQrSize.value = cfg.sizeMm !== undefined ? cfg.sizeMm : Math.round((cfg.sizeInch || 1) * 25.4);
+  }
+  const inpQrX = document.getElementById('inpQrX');
+  if (inpQrX && document.activeElement !== inpQrX) {
+    inpQrX.value = (cfg.xMm || 0).toFixed(2);
+  }
+  const inpQrY = document.getElementById('inpQrY');
+  if (inpQrY && document.activeElement !== inpQrY) {
+    inpQrY.value = (cfg.yMm || 0).toFixed(2);
   }
 }
 

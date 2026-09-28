@@ -216,6 +216,17 @@
 
               <div class="input-row">
                 <div class="input-group">
+                  <label class="input-label" for="inpQrX">QR Position X <span class="input-unit">mm (0.01 step)</span></label>
+                  <input type="number" id="inpQrX" class="input-field" value="0.00" min="0" max="1000" step="0.01" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpQrY">QR Position Y <span class="input-unit">mm (0.01 step)</span></label>
+                  <input type="number" id="inpQrY" class="input-field" value="0.00" min="0" max="1000" step="0.01" />
+                </div>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
                   <label class="input-label" for="selQrBgModeDropdown">Background Mode</label>
                   <select id="selQrBgModeDropdown" class="input-field">
                     <option value="transparent" selected>Transparent (Artwork Shows Through)</option>
