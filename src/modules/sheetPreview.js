@@ -23,7 +23,7 @@ export class SheetPreview {
 
     this.showCropMarks = true;
     this.showGridGuides = true;
-    this.showJobHeader = true;
+    this.showJobHeader = false;
 
     this.onSelectSticker = options.onSelectSticker || (() => {});
     this.onSheetChange = options.onSheetChange || (() => {});

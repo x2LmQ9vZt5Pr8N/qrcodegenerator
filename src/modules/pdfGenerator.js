@@ -192,9 +192,9 @@ export async function generatePrintReadyPdf(params) {
 
   const {
     showCropMarks = true,
-    showJobHeader = true,
-    showRegistrationMarks = true,
-    showCmykColorBar = true,
+    showJobHeader = false,
+    showRegistrationMarks = false,
+    showCmykColorBar = false,
     dpi = 300,
     cmykEmulation = true
   } = options;
@@ -284,22 +284,24 @@ export async function generatePrintReadyPdf(params) {
     }
 
     // 4. Draw Vector Crop Marks in 100% K Black (0, 0, 0, 100) around every sticker
+    // Loops over layout.templatePositions to guarantee every sheet has 100% identical cut marks for cutting plotter
     if (showCropMarks) {
-      for (let k = 0; k < sheetData.stickers.length; k++) {
-        const stickerItem = sheetData.stickers[k];
+      const positionsToMark = layout.templatePositions || sheetData.stickers;
+      for (let k = 0; k < positionsToMark.length; k++) {
+        const pos = positionsToMark[k];
         drawCropMarks(
           doc,
-          stickerItem.xPt,
-          stickerItem.yPt,
-          stickerItem.widthPt,
-          stickerItem.heightPt,
+          pos.xPt,
+          pos.yPt,
+          pos.widthPt,
+          pos.heightPt,
           11,
           3
         );
       }
     }
 
-    // 5. Draw Registration Crosshairs in Registration Black (100, 100, 100, 100)
+    // 5. Optional Registration Crosshairs (Disabled by default for cutting plotter)
     if (showRegistrationMarks) {
       drawRegistrationMark(doc, sheetWidthPt / 2, 14, 5);
       drawRegistrationMark(doc, sheetWidthPt / 2, sheetHeightPt - 14, 5);
@@ -307,12 +309,12 @@ export async function generatePrintReadyPdf(params) {
       drawRegistrationMark(doc, sheetWidthPt - 14, sheetHeightPt / 2, 5);
     }
 
-    // 6. Draw CMYK Color Calibration Strip
+    // 6. Optional CMYK Color Calibration Strip (Disabled by default for cutting plotter)
     if (showCmykColorBar) {
       drawCmykColorBar(doc, sheetWidthPt / 2 - 90, sheetHeightPt - 22, 180, 8);
     }
 
-    // 7. Draw Prepress Job Slug in 100% K Black (0, 0, 0, 100)
+    // 7. Optional Prepress Job Slug (Disabled by default: header & footer remain 100% clean and identical)
     if (showJobHeader) {
       doc.saveGraphicsState();
       doc.setFont('Helvetica', 'bold');

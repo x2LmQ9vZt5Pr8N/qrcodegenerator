@@ -174,7 +174,8 @@ export function optimizeLayout(params) {
     marginRight = 0,
     totalRequired = 100,
     orientationMode = 'auto', // 'auto', 'normal', 'rotated'
-    startingCode = 'A00001'
+    startingCode = 'A00001',
+    identicalSheets = true // Each page must be identical for cutting plotters
   } = params;
 
   // Evaluate Normal Layout
@@ -252,7 +253,8 @@ export function optimizeLayout(params) {
 
   for (let s = 0; s < sheetsRequired; s++) {
     const isLast = s === sheetsRequired - 1;
-    const countOnThisSheet = isLast ? lastSheetStickers : stickersPerSheet;
+    // When identicalSheets is enabled (cutting plotter mode), every single sheet has the exact identical full grid
+    const countOnThisSheet = identicalSheets ? stickersPerSheet : (isLast ? lastSheetStickers : stickersPerSheet);
     const sheetStickers = [];
 
     for (let i = 0; i < countOnThisSheet; i++) {
@@ -288,6 +290,7 @@ export function optimizeLayout(params) {
     marginLeft,
     marginRight,
     totalRequired: numStickers,
+    identicalSheets,
     startingCode,
     parsedCode,
 

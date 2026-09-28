@@ -32,6 +32,7 @@ const state = {
   marginRight: 0,
   startingCode: 'A00001',
   totalRequired: 100,
+  identicalSheets: true, // Cutting plotter mode: each page is identical
   orientationMode: 'auto',
   showCropMarks: true,
   lockAspectRatio: true,
@@ -318,6 +319,15 @@ function bindControls() {
   bindNumericInput('inpMarginLeft', 'marginLeft');
   bindNumericInput('inpMarginRight', 'marginRight');
   bindNumericInput('inpTotalStickers', 'totalRequired', false);
+
+  // Cutting Plotter Identical Sheets Mode
+  const selIdenticalSheets = document.getElementById('selIdenticalSheets');
+  if (selIdenticalSheets) {
+    selIdenticalSheets.addEventListener('change', (e) => {
+      state.identicalSheets = e.target.value === 'true';
+      recalculateLayout(true);
+    });
+  }
 
   // Starting Code
   const inpStartingCode = document.getElementById('inpStartingCode');
@@ -685,6 +695,7 @@ function recalculateLayout(showConfettiOnOptimalChange = false) {
     marginLeft: state.marginLeft,
     marginRight: state.marginRight,
     totalRequired: state.totalRequired,
+    identicalSheets: state.identicalSheets,
     orientationMode: state.orientationMode,
     startingCode: state.startingCode
   });
@@ -696,11 +707,17 @@ function recalculateLayout(showConfettiOnOptimalChange = false) {
   document.getElementById('hudStickerSize').textContent = `${layout.stickerWidth.toFixed(1)} × ${layout.stickerHeight.toFixed(1)} mm`;
   document.getElementById('hudLayoutGrid').textContent = `${layout.columns} cols × ${layout.rows} rows`;
   document.getElementById('hudPerSheet').textContent = `${layout.stickersPerSheet} stickers`;
-  document.getElementById('hudTotalReq').textContent = `${layout.totalRequired} stickers`;
-  document.getElementById('hudSheetsReq').textContent = `${layout.sheetsRequired} sheet${layout.sheetsRequired > 1 ? 's' : ''}`;
   
-  const emptySlots = (layout.stickersPerSheet - layout.lastSheetStickers);
-  document.getElementById('hudLastSheet').textContent = `${layout.lastSheetStickers} sticker${layout.lastSheetStickers > 1 ? 's' : ''} ${emptySlots > 0 ? `(${emptySlots} empty slot${emptySlots > 1 ? 's' : ''})` : '(Full Sheet)'}`;
+  if (state.identicalSheets) {
+    document.getElementById('hudTotalReq').textContent = `${layout.sheetsRequired * layout.stickersPerSheet} stickers (Full)`;
+    document.getElementById('hudSheetsReq').textContent = `${layout.sheetsRequired} sheets (All Identical)`;
+    document.getElementById('hudLastSheet').textContent = `${layout.stickersPerSheet} stickers (Identical Page)`;
+  } else {
+    document.getElementById('hudTotalReq').textContent = `${layout.totalRequired} stickers`;
+    document.getElementById('hudSheetsReq').textContent = `${layout.sheetsRequired} sheet${layout.sheetsRequired > 1 ? 's' : ''}`;
+    const emptySlots = (layout.stickersPerSheet - layout.lastSheetStickers);
+    document.getElementById('hudLastSheet').textContent = `${layout.lastSheetStickers} sticker${layout.lastSheetStickers > 1 ? 's' : ''} ${emptySlots > 0 ? `(${emptySlots} empty slot${emptySlots > 1 ? 's' : ''})` : '(Full Sheet)'}`;
+  }
 
   const effPct = layout.efficiencyPercent.toFixed(1);
   document.getElementById('hudEffPct').textContent = `${effPct}%`;
@@ -801,9 +818,9 @@ async function handleExportPdf() {
       qrConfig: qrEditor.getQrConfig(),
       options: {
         showCropMarks: state.showCropMarks,
-        showJobHeader: true,
-        showRegistrationMarks: true,
-        showCmykColorBar: true,
+        showJobHeader: false,
+        showRegistrationMarks: false,
+        showCmykColorBar: false,
         cmykEmulation: true,
         dpi: 300
       },
@@ -827,7 +844,7 @@ async function handleExportCurrentPng() {
       qrConfig: qrEditor.getQrConfig(),
       dpi: 300,
       showCropMarks: state.showCropMarks,
-      showJobHeader: true
+      showJobHeader: false
     }, curIdx);
   } catch (err) {
     alert('Sheet PNG Export Error: ' + err.message);
@@ -844,7 +861,7 @@ async function handleExportAllPngs() {
       qrConfig: qrEditor.getQrConfig(),
       dpi: 300,
       showCropMarks: state.showCropMarks,
-      showJobHeader: true
+      showJobHeader: false
     }, updateProgress);
     triggerCelebration();
   } catch (err) {
@@ -881,8 +898,9 @@ async function handleExportMasterZip() {
       qrConfig: qrEditor.getQrConfig(),
       options: {
         showCropMarks: state.showCropMarks,
-        showJobHeader: true,
-        showRegistrationMarks: true,
+        showJobHeader: false,
+        showRegistrationMarks: false,
+        showCmykColorBar: false,
         dpi: 300
       }
     }, updateProgress);
@@ -968,7 +986,7 @@ async function executePrint() {
           qrConfig: qrEditor.getQrConfig(),
           dpi: 300,
           showCropMarks: state.showCropMarks,
-          showJobHeader: true
+          showJobHeader: false
         });
 
         const pageDiv = document.createElement('div');
@@ -1009,9 +1027,9 @@ async function executePrint() {
         qrConfig: qrEditor.getQrConfig(),
         options: {
           showCropMarks: state.showCropMarks,
-          showJobHeader: true,
-          showRegistrationMarks: true,
-          showCmykColorBar: true,
+          showJobHeader: false,
+          showRegistrationMarks: false,
+          showCmykColorBar: false,
           cmykEmulation: true,
           dpi: 300
         },

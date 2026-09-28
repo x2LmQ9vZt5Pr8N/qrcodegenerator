@@ -21,7 +21,7 @@ export async function renderFullSheetCanvas(params) {
     qrConfig,
     dpi = PRINT_DPI,
     showCropMarks = true,
-    showJobHeader = true
+    showJobHeader = false
   } = params;
 
   const sheetData = layout.sheets[sheetIndex];
@@ -38,29 +38,9 @@ export async function renderFullSheetCanvas(params) {
   canvas.height = sheetHeightPx;
   const ctx = canvas.getContext('2d');
 
-  // Background: clean white sheet
+  // Background: clean white sheet (Header & Footer completely clean for cutting plotter)
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, sheetWidthPx, sheetHeightPx);
-
-  // Optional Sheet Header text
-  if (showJobHeader) {
-    ctx.fillStyle = '#64748b';
-    const fontPx = Math.round(10 * (dpi / 72));
-    ctx.font = `${fontPx}px sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.fillText(
-      `SHEET ${sheetData.sheetNumber} OF ${sheetData.totalSheets} • ${layout.sheetWidth.toFixed(1)} × ${layout.sheetHeight.toFixed(1)} mm • STICKERS: ${sheetData.stickerCount}`,
-      Math.round(20 * (dpi / 72)),
-      Math.round(22 * (dpi / 72))
-    );
-
-    ctx.textAlign = 'right';
-    ctx.fillText(
-      `SCALE: 100% ACTUAL SIZE (DO NOT FIT TO PAGE)`,
-      sheetWidthPx - Math.round(20 * (dpi / 72)),
-      Math.round(22 * (dpi / 72))
-    );
-  }
 
   // Render each sticker onto sheet canvas
   for (const stickerItem of sheetData.stickers) {
@@ -84,9 +64,21 @@ export async function renderFullSheetCanvas(params) {
     const hPx = Math.round(h * pxPerMm);
 
     ctx.drawImage(stickerCanvas, xPx, yPx, wPx, hPx);
+  }
 
-    // Draw crop marks on canvas if enabled
-    if (showCropMarks) {
+  // Draw crop marks for all grid positions to ensure 100% identical cut files for plotter
+  if (showCropMarks) {
+    const allPositions = layout.templatePositions || sheetData.stickers;
+    for (const pos of allPositions) {
+      const x = pos.xMm !== undefined ? pos.xMm : pos.xInch * 25.4;
+      const y = pos.yMm !== undefined ? pos.yMm : pos.yInch * 25.4;
+      const w = pos.widthMm !== undefined ? pos.widthMm : pos.widthInch * 25.4;
+      const h = pos.heightMm !== undefined ? pos.heightMm : pos.heightInch * 25.4;
+
+      const xPx = Math.round(x * pxPerMm);
+      const yPx = Math.round(y * pxPerMm);
+      const wPx = Math.round(w * pxPerMm);
+      const hPx = Math.round(h * pxPerMm);
       drawCanvasCropMarks(ctx, xPx, yPx, wPx, hPx, dpi);
     }
   }
