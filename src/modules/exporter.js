@@ -6,7 +6,7 @@
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { generatePrintReadyPdf } from './pdfGenerator.js';
-import { renderCompositeSticker } from './qrEngine.js';
+import { renderCompositeSticker, formatCodeTemplate } from './qrEngine.js';
 import { PRINT_DPI } from './optimizer.js';
 
 /**
@@ -17,8 +17,10 @@ export async function renderFullSheetCanvas(params) {
     layout,
     sheetIndex = 0,
     labelImage,
+    labelStyle,
     stickerSize,
     qrConfig,
+    barcodeConfig,
     dpi = PRINT_DPI,
     showCropMarks = true,
     showJobHeader = false
@@ -46,9 +48,11 @@ export async function renderFullSheetCanvas(params) {
   for (const stickerItem of sheetData.stickers) {
     const stickerCanvas = await renderCompositeSticker({
       labelImage,
+      labelStyle,
       code: stickerItem.code,
       stickerSize,
       qrConfig,
+      barcodeConfig,
       isRotated: stickerItem.isRotated,
       dpi
     });
@@ -117,10 +121,12 @@ function drawCanvasCropMarks(ctx, x, y, w, h, dpi) {
 /**
  * Generates CSV manifest string for the batch.
  */
-export function generateManifestCsv(layout) {
+export function generateManifestCsv(layout, qrConfig = null, barcodeConfig = null) {
   const headers = [
     'Index',
     'Serial_Code',
+    'QR_Payload',
+    'Barcode_Payload',
     'Sheet_Number',
     'Index_On_Sheet',
     'Grid_Row',
@@ -140,10 +146,18 @@ export function generateManifestCsv(layout) {
       const y = s.yMm !== undefined ? s.yMm : s.yInch * 25.4;
       const w = s.widthMm !== undefined ? s.widthMm : s.widthInch * 25.4;
       const h = s.heightMm !== undefined ? s.heightMm : s.heightInch * 25.4;
+      const qrPayload = (!qrConfig || qrConfig.enabled !== false)
+        ? formatCodeTemplate(qrConfig?.payloadFormat, s.code)
+        : '';
+      const bcPayload = (barcodeConfig && barcodeConfig.enabled)
+        ? formatCodeTemplate(barcodeConfig.payloadFormat, s.code)
+        : '';
 
       rows.push([
         s.globalIndex + 1,
         `"${s.code}"`,
+        `"${qrPayload}"`,
+        `"${bcPayload}"`,
         sheet.sheetNumber,
         s.indexOnSheet + 1,
         s.row + 1,
@@ -272,9 +286,11 @@ export async function downloadIndividualStickersZip(params, onProgress = () => {
 
     const canvas = await renderCompositeSticker({
       labelImage: params.labelImage,
+      labelStyle: params.labelStyle,
       code: s.code,
       stickerSize: params.stickerSize,
       qrConfig: params.qrConfig,
+      barcodeConfig: params.barcodeConfig,
       isRotated: false, // Individual stickers saved unrotated in upright orientation
       dpi: PRINT_DPI
     });
@@ -308,7 +324,7 @@ export async function downloadCompletePackageZip(params, onProgress = () => {}) 
 
   // 2. Add Manifest CSV
   onProgress({ percent: 25, status: 'Generating CSV Manifest & Print Instructions...' });
-  const manifestCsv = generateManifestCsv(params.layout);
+  const manifestCsv = generateManifestCsv(params.layout, params.qrConfig, params.barcodeConfig);
   zip.file('manifest.csv', manifestCsv);
 
   const instructions = generatePrintInstructions(params.layout);
@@ -340,9 +356,11 @@ export async function downloadCompletePackageZip(params, onProgress = () => {}) 
     const s = stickers[i];
     const canvas = await renderCompositeSticker({
       labelImage: params.labelImage,
+      labelStyle: params.labelStyle,
       code: s.code,
       stickerSize: params.stickerSize,
       qrConfig: params.qrConfig,
+      barcodeConfig: params.barcodeConfig,
       isRotated: false,
       dpi: PRINT_DPI
     });

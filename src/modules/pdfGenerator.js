@@ -125,7 +125,7 @@ function drawCmykColorBar(doc, x, y, barWidth = 160, barHeight = 8) {
  * Renders a full sheet canvas at target DPI for PDF embedding
  */
 async function renderSheetCanvas(params) {
-  const { layout, sheetIndex, labelImage, stickerSize, qrConfig, dpi = 300 } = params;
+  const { layout, sheetIndex, labelImage, labelStyle, stickerSize, qrConfig, barcodeConfig, dpi = 300 } = params;
   const sheetData = layout.sheets[sheetIndex];
   if (!sheetData) return null;
 
@@ -145,9 +145,11 @@ async function renderSheetCanvas(params) {
   for (const sticker of sheetData.stickers) {
     const stickerCanvas = await renderCompositeSticker({
       labelImage,
+      labelStyle,
       code: sticker.code,
       stickerSize,
       qrConfig,
+      barcodeConfig,
       isRotated: sticker.isRotated,
       dpi
     });
@@ -184,8 +186,10 @@ export async function generatePrintReadyPdf(params) {
   const {
     layout,
     labelImage,
+    labelStyle,
     stickerSize,
     qrConfig,
+    barcodeConfig,
     options = {},
     onProgress = () => {}
   } = params;
@@ -258,8 +262,10 @@ export async function generatePrintReadyPdf(params) {
       layout,
       sheetIndex: sIdx,
       labelImage,
+      labelStyle,
       stickerSize,
       qrConfig,
+      barcodeConfig,
       dpi
     });
 

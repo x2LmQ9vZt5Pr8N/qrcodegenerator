@@ -34,7 +34,7 @@
         </div>
         <span class="pipe-arrow">›</span>
         <div class="pipe-step active" id="stepIndicator2">
-          <span>2. Size &amp; QR</span>
+          <span>2. Size, QR &amp; Barcode</span>
         </div>
         <span class="pipe-arrow">›</span>
         <div class="pipe-step" id="stepIndicator3">
@@ -62,35 +62,142 @@
       <!-- Left Sidebar: Configuration Controls -->
       <aside class="sidebar-controls">
         
-        <!-- STEP 1: Upload Sticker / Label Artwork -->
+        <!-- STEP 1: Label Background or Design -->
         <section class="step-card" id="cardStep1">
           <div class="step-card-header">
             <div class="step-title-group">
               <div class="step-number-tag">1</div>
               <div>
-                <h2 class="step-title">Upload Sticker Artwork</h2>
-                <p class="step-subtitle">Upload your label or pick a sample preset</p>
+                <h2 class="step-title">Label Background / Design</h2>
+                <p class="step-subtitle">Use a customizable white label or upload artwork</p>
               </div>
             </div>
           </div>
 
-          <div class="upload-dropzone" id="dropzoneEl">
-            <input type="file" id="fileInput" accept="image/*,.svg" style="display: none;" />
-            <div class="dropzone-icon">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-            </div>
-            <div class="dropzone-text">Click or Drag &amp; Drop Image</div>
-            <div class="dropzone-hint">Supports PNG, JPG, WebP, SVG (High-Res 300+ DPI recommended)</div>
+          <!-- Label Source Tabs -->
+          <div class="label-mode-tabs" id="labelModeTabs">
+            <button type="button" class="btn-label-mode active" data-label-mode="white" id="btnModeWhite">
+              ⬜ White Label
+            </button>
+            <button type="button" class="btn-label-mode" data-label-mode="upload" id="btnModeUpload">
+              ⬆ Upload Design
+            </button>
+            <button type="button" class="btn-label-mode" data-label-mode="sample" id="btnModeSample">
+              🎨 Samples
+            </button>
           </div>
 
-          <!-- Sample Templates -->
-          <div class="sample-presets-container">
-            <span class="preset-title-label">Or Pick a Sample Design:</span>
-            <div class="preset-pills-grid" id="samplePresetsGrid"></div>
+          <!-- Mode A: Customizable White Background -->
+          <div class="label-mode-panel" id="panelWhiteLabel">
+            <div class="white-label-banner">
+              <span>Clean white customizable label — no artwork upload required. Size unlocks freely.</span>
+            </div>
+
+            <div class="input-row" style="margin-top: 8px;">
+              <div class="input-group">
+                <label class="input-label" for="inpWhiteBgColor">Background Color</label>
+                <div class="color-inline-wrap">
+                  <input type="color" id="inpWhiteBgColor" value="#ffffff" class="color-swatch-input" />
+                  <span class="color-hex-label" id="lblWhiteBgHex">#FFFFFF</span>
+                </div>
+              </div>
+              <div class="input-group">
+                <label class="input-label" for="inpWhiteCornerRadius">Corner Radius <span class="input-unit">mm</span></label>
+                <input type="number" id="inpWhiteCornerRadius" class="input-field" value="0" min="0" max="20" step="0.5" />
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group">
+                <label class="input-label" for="selWhiteBorder">Label Border</label>
+                <select id="selWhiteBorder" class="input-field">
+                  <option value="none" selected>None (Plain White)</option>
+                  <option value="0.3">Thin Border (0.3 mm)</option>
+                  <option value="0.6">Medium Border (0.6 mm)</option>
+                  <option value="1.0">Bold Border (1.0 mm)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label class="input-label" for="inpWhiteBorderColor">Border Color</label>
+                <div class="color-inline-wrap">
+                  <input type="color" id="inpWhiteBorderColor" value="#0f172a" class="color-swatch-input" />
+                  <span class="color-hex-label" id="lblWhiteBorderHex">#0F172A</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="white-title-toggle-row">
+              <label class="checkbox-pill-label" for="chkWhiteTitle">
+                <input type="checkbox" id="chkWhiteTitle" />
+                <span>Add Custom Header / Product Text</span>
+              </label>
+            </div>
+
+            <div class="white-title-fields collapsed" id="whiteTitleFields">
+              <div class="input-row">
+                <div class="input-group" style="grid-column: span 2;">
+                  <label class="input-label" for="inpWhiteTitleText">Header / Title</label>
+                  <input type="text" id="inpWhiteTitleText" class="input-field" value="PRODUCT LABEL" placeholder="e.g. SKU / Product Name" />
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-group" style="grid-column: span 2;">
+                  <label class="input-label" for="inpWhiteSubtitleText">Subtitle (Optional)</label>
+                  <input type="text" id="inpWhiteSubtitleText" class="input-field" value="" placeholder="e.g. Batch Tracking • Quality Verified" />
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="selWhiteTitleAlign">Text Align</label>
+                  <select id="selWhiteTitleAlign" class="input-field">
+                    <option value="left">Left</option>
+                    <option value="center" selected>Center</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpWhiteTitleFontPt">Font Size <span class="input-unit">pt</span></label>
+                  <input type="number" id="inpWhiteTitleFontPt" class="input-field" value="11" min="6" max="36" step="1" />
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label class="input-label" for="inpWhiteTitleY">Top Offset <span class="input-unit">mm</span></label>
+                  <input type="number" id="inpWhiteTitleY" class="input-field" value="4" min="1" max="100" step="0.5" />
+                </div>
+                <div class="input-group">
+                  <label class="input-label" for="inpWhiteTitleColor">Text Color</label>
+                  <div class="color-inline-wrap">
+                    <input type="color" id="inpWhiteTitleColor" value="#0f172a" class="color-swatch-input" />
+                    <span class="color-hex-label" id="lblWhiteTitleHex">#0F172A</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode B: Upload Custom Design -->
+          <div class="label-mode-panel collapsed" id="panelUploadDesign">
+            <div class="upload-dropzone" id="dropzoneEl">
+              <input type="file" id="fileInput" accept="image/*,.svg" style="display: none;" />
+              <div class="dropzone-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </div>
+              <div class="dropzone-text">Click or Drag &amp; Drop Image</div>
+              <div class="dropzone-hint">Supports PNG, JPG, WebP, SVG • Add QR &amp; Barcode on your design</div>
+            </div>
+          </div>
+
+          <!-- Mode C: Sample Templates -->
+          <div class="label-mode-panel collapsed" id="panelSampleDesign">
+            <div class="sample-presets-container" style="margin-top: 4px;">
+              <span class="preset-title-label">Pick a Sample Design:</span>
+              <div class="preset-pills-grid" id="samplePresetsGrid"></div>
+            </div>
           </div>
         </section>
 
@@ -109,11 +216,11 @@
           <!-- Fixed Aspect Ratio Status Bar -->
           <div class="aspect-ratio-status-bar" id="aspectRatioStatusBar">
             <div class="aspect-ratio-info">
-              <span class="lock-icon" id="aspectLockIcon">🔒</span>
-              <span class="aspect-text" id="aspectRatioText">Aspect Ratio: Fixed to Design (1.33 : 1)</span>
+              <span class="lock-icon" id="aspectLockIcon">🔓</span>
+              <span class="aspect-text" id="aspectRatioText">Aspect Ratio: Free (White Label)</span>
             </div>
-            <button type="button" class="btn-toggle-aspect" id="btnToggleAspectLock" title="Click to toggle proportional aspect lock">
-              Locked
+            <button type="button" class="btn-toggle-aspect unlocked" id="btnToggleAspectLock" title="Click to toggle proportional aspect lock">
+              Unlock
             </button>
           </div>
 
@@ -122,160 +229,292 @@
               <label class="input-label" for="inpStickerWidth">
                 Width <span class="input-unit">mm</span>
               </label>
-              <input type="number" id="inpStickerWidth" class="input-field" value="100" min="5" max="500" step="1" />
+              <input type="number" id="inpStickerWidth" class="input-field" value="100" min="10" max="500" step="1" />
             </div>
             <div class="input-group">
               <label class="input-label" for="inpStickerHeight">
                 Height <span class="input-unit">mm</span>
               </label>
-              <input type="number" id="inpStickerHeight" class="input-field" value="75" min="5" max="500" step="1" />
+              <input type="number" id="inpStickerHeight" class="input-field" value="75" min="10" max="500" step="1" />
             </div>
           </div>
 
           <!-- Common Sticker Size Chips (in mm) -->
           <div class="size-presets-grid">
+            <button type="button" class="btn-size-chip" data-w="50" data-h="25">50 × 25 mm</button>
+            <button type="button" class="btn-size-chip" data-w="60" data-h="30">60 × 30 mm</button>
+            <button type="button" class="btn-size-chip" data-w="70" data-h="40">70 × 40 mm</button>
             <button type="button" class="btn-size-chip" data-w="50" data-h="50">50 × 50 mm</button>
             <button type="button" class="btn-size-chip" data-w="75" data-h="50">75 × 50 mm</button>
-            <button type="button" class="btn-size-chip" data-w="75" data-h="75">75 × 75 mm</button>
             <button type="button" class="btn-size-chip" data-w="100" data-h="50">100 × 50 mm</button>
             <button type="button" class="btn-size-chip active" data-w="100" data-h="75">100 × 75 mm</button>
             <button type="button" class="btn-size-chip" data-w="100" data-h="100">100 × 100 mm</button>
             <button type="button" class="btn-size-chip" data-w="100" data-h="150">100 × 150 mm</button>
-            <button type="button" class="btn-size-chip" data-w="120" data-h="80">120 × 80 mm</button>
           </div>
         </section>
 
-        <!-- STEP 3: QR Position & Styling -->
+        <!-- STEP 3: QR or Barcode Studio -->
         <section class="step-card" id="cardStep3">
           <div class="step-card-header">
             <div class="step-title-group">
               <div class="step-number-tag">3</div>
               <div>
-                <h2 class="step-title">QR Position &amp; Styling</h2>
-                <p class="step-subtitle">Position once — placed on every sticker</p>
+                <h2 class="step-title">QR Code or Barcode</h2>
+                <p class="step-subtitle">Choose QR Code or Barcode — works on White Label &amp; Designs</p>
               </div>
             </div>
           </div>
 
-          <!-- QR Background Style Mode Selector (Prominent) -->
-          <div class="qr-bg-mode-bar">
-            <span class="preset-title-label">QR Background Style:</span>
-            <div class="qr-bg-btn-group" id="qrBgBtnGroup">
-              <button type="button" class="btn-qr-bg-mode active" data-mode="transparent" id="btnBgTransparent" title="Artwork shows directly through the QR code">
-                <span class="bg-mode-icon">🏁</span> Transparent Background
+          <!-- Active Code Type Switcher (One at a time: QR or Barcode) -->
+          <div class="code-mode-bar">
+            <span class="preset-title-label">Code Type:</span>
+            <div class="code-mode-btn-group" id="codeModeBtnGroup">
+              <button type="button" class="btn-code-mode active" data-codemode="qr" id="btnCodeModeQr">
+                QR Code
               </button>
-              <button type="button" class="btn-qr-bg-mode" data-mode="white_box" id="btnBgWhiteBox" title="White rounded card with shadow">
-                <span class="bg-mode-icon">⬜</span> White Card Box
-              </button>
-              <button type="button" class="btn-qr-bg-mode" data-mode="solid_white" id="btnBgSolidWhite" title="Solid white QR modules">
-                <span class="bg-mode-icon">⏹</span> Solid White
+              <button type="button" class="btn-code-mode" data-codemode="barcode" id="btnCodeModeBarcode">
+                Barcode
               </button>
             </div>
           </div>
 
-          <!-- QR Foreground Color Bar -->
-          <div class="qr-color-bar">
-            <span class="preset-title-label">QR Code Color:</span>
-            <div class="qr-color-swatches" id="qrColorSwatches">
-              <button type="button" class="btn-color-swatch active" data-color="#000000" style="--swatch-color: #000000;" title="Classic Black">Black</button>
-              <button type="button" class="btn-color-swatch" data-color="#ffffff" style="--swatch-color: #ffffff; color: #f8fafc;" title="Pure White (best for dark labels)">White</button>
-              <button type="button" class="btn-color-swatch" data-color="#0f172a" style="--swatch-color: #0f172a;" title="Navy Blue">Navy</button>
-              <button type="button" class="btn-color-swatch" data-color="#f59e0b" style="--swatch-color: #f59e0b;" title="Warm Amber / Gold">Gold</button>
-              <label class="custom-color-picker-label" title="Custom Hex Color">
-                <input type="color" id="inpCustomQrColor" value="#000000" class="custom-color-input" />
-                <span>Custom</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Interactive QR Canvas Placement Box -->
+          <!-- Interactive Canvas Placement Box -->
           <div id="qrPlacementEditorContainer"></div>
 
-          <!-- Detailed QR Styling Accordion -->
-          <div style="margin-top: 10px;">
-            <button type="button" class="accordion-toggle" id="btnToggleQrOptions">
-              <span>Advanced QR &amp; Serial Number Settings</span>
-              <span id="qrAccordionArrow">▾</span>
-            </button>
-            <div class="accordion-content" id="qrOptionsContent">
-              <div class="input-row">
-                <div class="input-group">
-                  <label class="input-label" for="inpQrSize">QR Size <span class="input-unit">mm</span></label>
-                  <input type="number" id="inpQrSize" class="input-field" value="25" min="8" max="150" step="1" />
+          <!-- QR Settings Panel -->
+          <div id="panelQrSettings" style="margin-top: 10px;">
+            <!-- QR Background Style Mode Selector -->
+            <div class="qr-bg-mode-bar">
+              <span class="preset-title-label">QR Background Style:</span>
+              <div class="qr-bg-btn-group" id="qrBgBtnGroup">
+                <button type="button" class="btn-qr-bg-mode active" data-mode="transparent" id="btnBgTransparent" title="Background shows directly through the QR code">
+                  <span class="bg-mode-icon">🏁</span> Transparent
+                </button>
+                <button type="button" class="btn-qr-bg-mode" data-mode="white_box" id="btnBgWhiteBox" title="White rounded card with shadow">
+                  <span class="bg-mode-icon">⬜</span> White Card
+                </button>
+                <button type="button" class="btn-qr-bg-mode" data-mode="solid_white" id="btnBgSolidWhite" title="Solid white QR modules">
+                  <span class="bg-mode-icon">⏹</span> Solid White
+                </button>
+              </div>
+            </div>
+
+            <!-- QR Foreground Color Bar -->
+            <div class="qr-color-bar">
+              <span class="preset-title-label">QR Code Color:</span>
+              <div class="qr-color-swatches" id="qrColorSwatches">
+                <button type="button" class="btn-color-swatch active" data-color="#000000" style="--swatch-color: #000000;" title="Classic Black">Black</button>
+                <button type="button" class="btn-color-swatch" data-color="#ffffff" style="--swatch-color: #ffffff; color: #f8fafc;" title="Pure White (best for dark labels)">White</button>
+                <button type="button" class="btn-color-swatch" data-color="#0f172a" style="--swatch-color: #0f172a;" title="Navy Blue">Navy</button>
+                <button type="button" class="btn-color-swatch" data-color="#f59e0b" style="--swatch-color: #f59e0b;" title="Warm Amber / Gold">Gold</button>
+                <label class="custom-color-picker-label" title="Custom Hex Color">
+                  <input type="color" id="inpCustomQrColor" value="#000000" class="custom-color-input" />
+                  <span>Custom</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Detailed QR Styling Accordion -->
+            <div style="margin-top: 8px;">
+              <button type="button" class="accordion-toggle" id="btnToggleQrOptions">
+                <span>QR Size, Position &amp; Serial Settings</span>
+                <span id="qrAccordionArrow">▾</span>
+              </button>
+              <div class="accordion-content" id="qrOptionsContent">
+                <div class="input-row">
+                  <div class="input-group">
+                    <label class="input-label" for="inpQrSize">QR Size <span class="input-unit">mm</span></label>
+                    <input type="number" id="inpQrSize" class="input-field" value="25" min="8" max="150" step="1" />
+                  </div>
+                  <div class="input-group">
+                    <label class="input-label" for="selErrorCorrection">Correction Level</label>
+                    <select id="selErrorCorrection" class="input-field">
+                      <option value="L">L (7% Recovery)</option>
+                      <option value="M" selected>M (15% Recovery - Standard)</option>
+                      <option value="Q">Q (25% Recovery)</option>
+                      <option value="H">H (30% Recovery - High)</option>
+                    </select>
+                  </div>
                 </div>
-                <div class="input-group">
-                  <label class="input-label" for="selErrorCorrection">Correction Level</label>
-                  <select id="selErrorCorrection" class="input-field">
-                    <option value="L">L (7% Recovery)</option>
-                    <option value="M" selected>M (15% Recovery - Standard)</option>
-                    <option value="Q">Q (25% Recovery)</option>
-                    <option value="H">H (30% Recovery - High)</option>
-                  </select>
+
+                <div class="input-row">
+                  <div class="input-group">
+                    <label class="input-label" for="inpQrX">QR Pos X <span class="input-unit">mm</span></label>
+                    <input type="number" id="inpQrX" class="input-field" value="68.00" min="0" max="1000" step="0.01" />
+                  </div>
+                  <div class="input-group">
+                    <label class="input-label" for="inpQrY">QR Pos Y <span class="input-unit">mm</span></label>
+                    <input type="number" id="inpQrY" class="input-field" value="22.00" min="0" max="1000" step="0.01" />
+                  </div>
+                </div>
+
+                <div class="input-row">
+                  <div class="input-group">
+                    <label class="input-label" for="selQrBgModeDropdown">Background Mode</label>
+                    <select id="selQrBgModeDropdown" class="input-field">
+                      <option value="transparent" selected>Transparent</option>
+                      <option value="white_box">White Card Box (Padded)</option>
+                      <option value="solid_white">Solid White</option>
+                    </select>
+                  </div>
+                  <div class="input-group">
+                    <label class="input-label" for="inpQrMargin">Quiet Zone Margin</label>
+                    <select id="inpQrMargin" class="input-field">
+                      <option value="0" selected>0 (Flush / No Border)</option>
+                      <option value="1">1 Module (Compact)</option>
+                      <option value="2">2 Modules (Standard)</option>
+                      <option value="4">4 Modules (Wide)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="input-row">
+                  <div class="input-group">
+                    <label class="input-label" for="inpQrPayloadFormat">QR Encoded Data</label>
+                    <input type="text" id="inpQrPayloadFormat" class="input-field" value="{code}" placeholder="{code} or https://.../{code}" />
+                  </div>
+                  <div class="input-group">
+                    <label class="input-label" for="inpSerialFormat">Printed Label Format</label>
+                    <input type="text" id="inpSerialFormat" class="input-field" value="{code}" placeholder="{code} or SN: {code}" />
+                  </div>
+                </div>
+
+                <div class="input-row">
+                  <div class="input-group">
+                    <label class="input-label" for="inpShowSerial">Show Serial Text</label>
+                    <select id="inpShowSerial" class="input-field">
+                      <option value="true" selected>Yes (Print Serial)</option>
+                      <option value="false">No (QR Code Only)</option>
+                    </select>
+                  </div>
+                  <div class="input-group">
+                    <label class="input-label" for="selSerialPos">Serial Position</label>
+                    <select id="selSerialPos" class="input-field">
+                      <option value="bottom" selected>Below QR Code</option>
+                      <option value="top">Above QR Code</option>
+                      <option value="center-bottom-sticker">Bottom of Sticker</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="input-row">
+                  <div class="input-group" style="grid-column: span 2;">
+                    <label class="input-label" for="inpTextContrast">Serial Text Contrast</label>
+                    <select id="inpTextContrast" class="input-field">
+                      <option value="shadow" selected>Subtle Shadow</option>
+                      <option value="tag">High-Contrast Tag</option>
+                      <option value="none">Plain</option>
+                    </select>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div class="input-row">
-                <div class="input-group">
-                  <label class="input-label" for="inpQrX">QR Position X <span class="input-unit">mm (0.01 step)</span></label>
-                  <input type="number" id="inpQrX" class="input-field" value="0.00" min="0" max="1000" step="0.01" />
-                </div>
-                <div class="input-group">
-                  <label class="input-label" for="inpQrY">QR Position Y <span class="input-unit">mm (0.01 step)</span></label>
-                  <input type="number" id="inpQrY" class="input-field" value="0.00" min="0" max="1000" step="0.01" />
-                </div>
+          <!-- Barcode Settings Panel -->
+          <div id="panelBarcodeSettings" class="collapsed" style="margin-top: 10px;">
+            <div class="qr-bg-mode-bar">
+              <span class="preset-title-label">Barcode Background Style:</span>
+              <div class="qr-bg-btn-group" id="barcodeBgBtnGroup">
+                <button type="button" class="btn-bc-bg-mode active" data-mode="transparent" title="Background shows through behind bars">
+                  <span class="bg-mode-icon">🏁</span> Transparent
+                </button>
+                <button type="button" class="btn-bc-bg-mode" data-mode="white_box" title="White rounded card (best on dark/busy designs)">
+                  <span class="bg-mode-icon">⬜</span> White Card
+                </button>
+                <button type="button" class="btn-bc-bg-mode" data-mode="solid_white" title="Solid white box behind barcode">
+                  <span class="bg-mode-icon">⏹</span> Solid White
+                </button>
               </div>
+            </div>
 
-              <div class="input-row">
-                <div class="input-group">
-                  <label class="input-label" for="selQrBgModeDropdown">Background Mode</label>
-                  <select id="selQrBgModeDropdown" class="input-field">
-                    <option value="transparent" selected>Transparent (Artwork Shows Through)</option>
-                    <option value="white_box">White Card Box (Padded)</option>
-                    <option value="solid_white">Solid White</option>
-                  </select>
-                </div>
-                <div class="input-group">
-                  <label class="input-label" for="inpQrMargin">Quiet Zone Margin</label>
-                  <select id="inpQrMargin" class="input-field">
-                    <option value="0" selected>0 (Flush / No Border)</option>
-                    <option value="1">1 Module (Compact)</option>
-                    <option value="2">2 Modules (Standard)</option>
-                    <option value="4">4 Modules (Wide)</option>
-                  </select>
-                </div>
+            <div class="qr-color-bar">
+              <span class="preset-title-label">Barcode Color:</span>
+              <div class="qr-color-swatches" id="barcodeColorSwatches">
+                <button type="button" class="btn-bc-color-swatch active" data-color="#000000" style="--swatch-color: #000000;">Black</button>
+                <button type="button" class="btn-bc-color-swatch" data-color="#0f172a" style="--swatch-color: #0f172a;">Navy</button>
+                <button type="button" class="btn-bc-color-swatch" data-color="#ffffff" style="--swatch-color: #ffffff; color: #f8fafc;">White</button>
+                <label class="custom-color-picker-label" title="Custom Hex Color">
+                  <input type="color" id="inpCustomBarcodeColor" value="#000000" class="custom-color-input" />
+                  <span>Custom</span>
+                </label>
               </div>
+            </div>
 
-              <div class="input-row">
-                <div class="input-group">
-                  <label class="input-label" for="inpSerialFormat">Serial Label Format</label>
-                  <input type="text" id="inpSerialFormat" class="input-field" value="{code}" placeholder="{code} or SN: {code}" />
-                </div>
-                <div class="input-group">
-                  <label class="input-label" for="selSerialPos">Serial Position</label>
-                  <select id="selSerialPos" class="input-field">
-                    <option value="bottom" selected>Below QR Code</option>
-                    <option value="top">Above QR Code</option>
-                    <option value="center-bottom-sticker">Bottom of Sticker</option>
-                  </select>
-                </div>
+            <div class="barcode-validation-notice" id="barcodeValidationNotice" style="display: none;"></div>
+
+            <div class="input-row">
+              <div class="input-group">
+                <label class="input-label" for="selBarcodeFormat">Barcode Format</label>
+                <select id="selBarcodeFormat" class="input-field">
+                  <option value="CODE128" selected>CODE 128 (Alphanumeric)</option>
+                  <option value="CODE39">CODE 39 (Industrial)</option>
+                  <option value="EAN13">EAN-13 (12-13 Digits)</option>
+                  <option value="EAN8">EAN-8 (7-8 Digits)</option>
+                  <option value="UPC">UPC-A (11-12 Digits)</option>
+                  <option value="ITF14">ITF-14 (13-14 Digits)</option>
+                </select>
               </div>
+              <div class="input-group">
+                <label class="input-label" for="selBarcodeRotation">Orientation</label>
+                <select id="selBarcodeRotation" class="input-field">
+                  <option value="0" selected>0° Horizontal</option>
+                  <option value="90">90° Vertical</option>
+                </select>
+              </div>
+            </div>
 
-              <div class="input-row">
-                <div class="input-group">
-                  <label class="input-label" for="inpShowSerial">Show Serial Text</label>
-                  <select id="inpShowSerial" class="input-field">
-                    <option value="true" selected>Yes (Print Serial)</option>
-                    <option value="false">No (QR Code Only)</option>
-                  </select>
-                </div>
-                <div class="input-group">
-                  <label class="input-label" for="inpTextContrast">Serial Text Contrast</label>
-                  <select id="inpTextContrast" class="input-field">
-                    <option value="shadow" selected>Subtle Shadow</option>
-                    <option value="tag">High-Contrast Tag</option>
-                    <option value="none">Plain</option>
-                  </select>
-                </div>
+            <div class="input-row">
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodeWidth">Width <span class="input-unit">mm</span></label>
+                <input type="number" id="inpBarcodeWidth" class="input-field" value="52" min="12" max="400" step="0.5" />
+              </div>
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodeHeight">Height <span class="input-unit">mm</span></label>
+                <input type="number" id="inpBarcodeHeight" class="input-field" value="20" min="6" max="400" step="0.5" />
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodeX">Barcode Pos X <span class="input-unit">mm</span></label>
+                <input type="number" id="inpBarcodeX" class="input-field" value="8.00" min="0" max="1000" step="0.01" />
+              </div>
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodeY">Barcode Pos Y <span class="input-unit">mm</span></label>
+                <input type="number" id="inpBarcodeY" class="input-field" value="46.00" min="0" max="1000" step="0.01" />
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodePayloadFormat">Barcode Data</label>
+                <input type="text" id="inpBarcodePayloadFormat" class="input-field" value="{code}" placeholder="{code} or SKU-{code}" />
+              </div>
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodeTextFormat">Display Text</label>
+                <input type="text" id="inpBarcodeTextFormat" class="input-field" value="{code}" placeholder="{code}" />
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group">
+                <label class="input-label" for="selBarcodeShowText">Show Human Text</label>
+                <select id="selBarcodeShowText" class="input-field">
+                  <option value="true" selected>Yes (Below Bars)</option>
+                  <option value="false">No (Bars Only)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label class="input-label" for="inpBarcodeFontSize">Text Size <span class="input-unit">pt</span></label>
+                <input type="number" id="inpBarcodeFontSize" class="input-field" value="9" min="5" max="24" step="1" />
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group" style="grid-column: span 2;">
+                <label class="input-label" for="inpBarcodeMargin">Side Quiet Zone Margin <span class="input-unit">units</span></label>
+                <input type="number" id="inpBarcodeMargin" class="input-field" value="4" min="0" max="30" step="1" />
               </div>
             </div>
           </div>
@@ -287,8 +526,8 @@
             <div class="step-title-group">
               <div class="step-number-tag">4</div>
               <div>
-                <h2 class="step-title">Sequential QR &amp; Quantity</h2>
-                <p class="step-subtitle">Continuous numbering across all sheets</p>
+                <h2 class="step-title">Sequential Codes &amp; Batch</h2>
+                <p class="step-subtitle">Continuous numbering for QR or Barcode</p>
               </div>
             </div>
           </div>

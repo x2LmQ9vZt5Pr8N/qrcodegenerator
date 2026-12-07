@@ -488,7 +488,8 @@ html, body {
   gap: 6px;
 }
 
-.btn-qr-bg-mode {
+.btn-qr-bg-mode,
+.btn-bc-bg-mode {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
@@ -505,13 +506,15 @@ html, body {
   white-space: nowrap;
 }
 
-.btn-qr-bg-mode:hover {
+.btn-qr-bg-mode:hover,
+.btn-bc-bg-mode:hover {
   background: var(--bg-surface-elevated);
   border-color: var(--primary);
   color: var(--text-main);
 }
 
-.btn-qr-bg-mode.active {
+.btn-qr-bg-mode.active,
+.btn-bc-bg-mode.active {
   background: rgba(56, 189, 248, 0.18);
   border-color: var(--primary);
   color: var(--primary);
@@ -535,7 +538,8 @@ html, body {
   flex-wrap: wrap;
 }
 
-.btn-color-swatch {
+.btn-color-swatch,
+.btn-bc-color-swatch {
   height: 28px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
@@ -551,7 +555,8 @@ html, body {
   transition: all 0.2s ease;
 }
 
-.btn-color-swatch::before {
+.btn-color-swatch::before,
+.btn-bc-color-swatch::before {
   content: '';
   width: 12px;
   height: 12px;
@@ -560,12 +565,14 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
-.btn-color-swatch:hover {
+.btn-color-swatch:hover,
+.btn-bc-color-swatch:hover {
   border-color: var(--primary);
   color: var(--text-main);
 }
 
-.btn-color-swatch.active {
+.btn-color-swatch.active,
+.btn-bc-color-swatch.active {
   border-color: var(--primary);
   background: rgba(56, 189, 248, 0.15);
   color: var(--primary);
@@ -1834,4 +1841,218 @@ html, body {
     image-rendering: -webkit-optimize-contrast;
     image-rendering: high-quality;
   }
+}
+
+/* ==========================================================================
+   White Label Mode, Dual QR + Barcode Studio & Handle Styles
+   ========================================================================== */
+.label-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.code-mode-btn-group {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.btn-label-mode,
+.btn-code-mode {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.18s ease;
+}
+
+.btn-label-mode:hover,
+.btn-code-mode:hover {
+  background: var(--bg-surface-elevated);
+  border-color: var(--primary);
+  color: var(--text-main);
+}
+
+.btn-label-mode.active,
+.btn-code-mode.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+}
+
+.label-mode-panel.collapsed,
+.white-title-fields.collapsed,
+#panelQrSettings.collapsed,
+#panelBarcodeSettings.collapsed {
+  display: none;
+}
+
+.white-label-banner {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.color-inline-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.color-swatch-input {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.color-hex-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.white-title-toggle-row {
+  margin-top: 8px;
+  margin-bottom: 6px;
+}
+
+.checkbox-pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.white-title-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.code-mode-bar {
+  margin-bottom: 10px;
+}
+
+.white-label-title-preview {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  pointer-events: none;
+  z-index: 2;
+  line-height: 1.2;
+}
+
+.wl-title-line {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wl-subtitle-line {
+  font-size: 0.56rem;
+  font-weight: 600;
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Barcode Interactive Handle */
+.barcode-box-handle {
+  border-color: #f59e0b;
+}
+
+.barcode-box-handle.is-transparent-qr {
+  border-color: #f59e0b !important;
+}
+
+.barcode-box-handle.is-focused {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45), 0 0 16px rgba(245, 158, 11, 0.55) !important;
+}
+
+.barcode-box-content {
+  gap: 2px;
+  padding: 2px 4px;
+}
+
+.barcode-bars-preview {
+  width: 92%;
+  height: 54%;
+  background: repeating-linear-gradient(
+    90deg,
+    #0f172a 0px, #0f172a 2px,
+    transparent 2px, transparent 4px,
+    #0f172a 4px, #0f172a 7px,
+    transparent 7px, transparent 8px,
+    #0f172a 8px, #0f172a 9px,
+    transparent 9px, transparent 12px
+  );
+  opacity: 0.85;
+  border-radius: 2px;
+}
+
+.barcode-box-handle.is-vertical .barcode-bars-preview {
+  background: repeating-linear-gradient(
+    0deg,
+    #0f172a 0px, #0f172a 2px,
+    transparent 2px, transparent 4px,
+    #0f172a 4px, #0f172a 7px,
+    transparent 7px, transparent 8px
+  );
+}
+
+.barcode-resize-grip {
+  background: #f59e0b;
+}
+
+.barcode-validation-notice {
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+#panelBarcodeSettings,
+#panelQrSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }

@@ -4,7 +4,7 @@
  */
 import confetti from 'canvas-confetti';
 import { optimizeLayout } from './modules/optimizer.js';
-import { renderCompositeSticker } from './modules/qrEngine.js';
+import { renderCompositeSticker, validateBarcodeValue, formatCodeTemplate } from './modules/qrEngine.js';
 import { SAMPLE_TEMPLATES } from './modules/sampleTemplates.js';
 import { QrPlacementEditor } from './modules/qrPlacementEditor.js';
 import { SheetPreview } from './modules/sheetPreview.js';
@@ -35,10 +35,29 @@ const state = {
   identicalSheets: true, // Cutting plotter mode: each page is identical
   orientationMode: 'auto',
   showCropMarks: true,
-  lockAspectRatio: true,
-  imageAspectRatio: 4 / 3, // Default aspect ratio of template
-  labelImage: null, // HTMLImageElement or dataURL
-  selectedTemplateId: 'craft_beer',
+  lockAspectRatio: false,
+  imageAspectRatio: 4 / 3,
+  labelMode: 'white', // 'white' | 'upload' | 'sample'
+  labelImage: null,
+  uploadedImage: null,
+  uploadedAspectRatio: null,
+  selectedTemplateId: null,
+  codeMode: 'qr', // 'qr' | 'barcode' (strictly one at a time)
+  labelStyle: {
+    mode: 'white',
+    bgColor: '#ffffff',
+    showBorder: false,
+    borderColor: '#0f172a',
+    borderWidthMm: 0.3,
+    cornerRadiusMm: 0,
+    showTitle: false,
+    titleText: 'PRODUCT LABEL',
+    subtitleText: '',
+    titleColor: '#0f172a',
+    titleFontPt: 11,
+    titleAlign: 'center',
+    titleYPosMm: 4
+  },
   layoutResult: null,
   activeInspectorSticker: null
 };
@@ -74,42 +93,62 @@ function updateAspectRatioUI() {
 
   if (!textEl || !btnEl) return;
 
-  const ratio = state.imageAspectRatio || (state.stickerWidth / state.stickerHeight);
+  const ratio = (state.labelMode !== 'white' && state.imageAspectRatio)
+    ? state.imageAspectRatio
+    : (state.stickerWidth / state.stickerHeight);
   const ratioStr = ratio >= 1 ? `${ratio.toFixed(2)} : 1` : `1 : ${(1 / ratio).toFixed(2)}`;
 
   if (state.lockAspectRatio) {
     iconEl.textContent = '🔒';
-    textEl.textContent = `Aspect Ratio: Fixed to Design (${ratioStr})`;
+    textEl.textContent = `Aspect Ratio: Locked (${ratioStr})`;
     btnEl.textContent = 'Locked';
     btnEl.classList.remove('unlocked');
   } else {
     iconEl.textContent = '🔓';
-    textEl.textContent = `Aspect Ratio: Unlocked (${ratioStr})`;
+    textEl.textContent = state.labelMode === 'white'
+      ? `Aspect Ratio: Free White Label (${ratioStr})`
+      : `Aspect Ratio: Unlocked (${ratioStr})`;
     btnEl.textContent = 'Unlock';
     btnEl.classList.add('unlocked');
   }
 }
 
+/**
+ * Shared render parameters bundle used across SheetPreview, Inspector, Print, PDF, and ZIP exports.
+ */
+function getStickerRenderParams() {
+  return {
+    labelImage: state.labelStyle.mode === 'white' ? null : state.labelImage,
+    labelStyle: { ...state.labelStyle },
+    stickerSize: {
+      width: state.stickerWidth,
+      height: state.stickerHeight,
+      widthMm: state.stickerWidth,
+      heightMm: state.stickerHeight
+    },
+    qrConfig: qrEditor.getQrConfig(),
+    barcodeConfig: qrEditor.getBarcodeConfig()
+  };
+}
+
 // Initialize Application
 async function initApp() {
-  // 1. Initialize Sample Template as default artwork
-  const defaultTemplate = SAMPLE_TEMPLATES[0];
-  state.labelImage = defaultTemplate.generate(1200, 900);
-  state.stickerWidth = defaultTemplate.defaultWidth;
-  state.stickerHeight = defaultTemplate.defaultHeight;
-  state.imageAspectRatio = defaultTemplate.defaultWidth / defaultTemplate.defaultHeight;
-  state.lockAspectRatio = true;
+  state.lockAspectRatio = false;
   updateAspectRatioUI();
 
-  // 2. Initialize QR Placement Editor with Transparent Background by default
+  // 1. Initialize QR / Barcode Placement Editor (White Label + single active code mode)
   const qrContainer = document.getElementById('qrPlacementEditorContainer');
   qrEditor = new QrPlacementEditor(qrContainer, {
     stickerWidth: state.stickerWidth,
     stickerHeight: state.stickerHeight,
-    labelImageSrc: state.labelImage,
+    labelImageSrc: null,
+    labelStyle: state.labelStyle,
     sampleCode: state.startingCode,
     qrConfig: {
-      ...defaultTemplate.suggestedQr,
+      enabled: true,
+      xMm: 68,
+      yMm: 22,
+      sizeMm: 25,
       backgroundMode: 'transparent',
       transparentBg: true,
       colorLight: '#00000000',
@@ -117,29 +156,138 @@ async function initApp() {
       margin: 0,
       showSerial: true,
       backgroundBox: false,
-      textFormat: '{code}'
+      textFormat: '{code}',
+      payloadFormat: '{code}'
+    },
+    barcodeConfig: {
+      enabled: false,
+      format: 'CODE128',
+      xMm: 24,
+      yMm: 27,
+      widthMm: 52,
+      heightMm: 20,
+      rotationDeg: 0,
+      colorDark: '#000000',
+      backgroundMode: 'transparent',
+      displayValue: true,
+      textFormat: '{code}',
+      payloadFormat: '{code}',
+      fontSizePt: 9,
+      quietMargin: 4
     },
     onChange: () => {
-      syncQrInputsFromEditor();
+      syncEditorInputs();
       recalculateLayout(false);
     }
   });
 
-  // 3. Initialize Sheet Preview
+  // 2. Initialize Sheet Preview
   const previewContainer = document.getElementById('sheetPreviewMount');
   sheetPreview = new SheetPreview(previewContainer, {
     onSelectSticker: (sticker) => openStickerInspector(sticker)
   });
 
-  // 4. Render Sample Presets Grid
+  // 3. Render Sample Presets Grid
   renderSamplePresets();
 
-  // 5. Bind All Input Controls & Listeners
+  // 4. Bind All Input Controls & Listeners
   bindControls();
-  syncQrInputsFromEditor();
+  syncEditorInputs();
+  updateBarcodeValidation();
 
-  // 6. Run Initial Optimization
+  // 5. Run Initial Optimization
   recalculateLayout(true);
+}
+
+/**
+ * Switches Step 1 Label Source Mode ('white' | 'upload' | 'sample')
+ */
+function setLabelMode(mode) {
+  state.labelMode = mode;
+
+  document.querySelectorAll('.btn-label-mode').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-label-mode') === mode);
+  });
+
+  document.getElementById('panelWhiteLabel')?.classList.toggle('collapsed', mode !== 'white');
+  document.getElementById('panelUploadDesign')?.classList.toggle('collapsed', mode !== 'upload');
+  document.getElementById('panelSampleDesign')?.classList.toggle('collapsed', mode !== 'sample');
+
+  if (mode === 'white') {
+    state.labelStyle.mode = 'white';
+    state.lockAspectRatio = false;
+    qrEditor.setLabelImage(null);
+    qrEditor.setLabelStyle(state.labelStyle);
+    updateAspectRatioUI();
+    recalculateLayout(false);
+  } else if (mode === 'upload') {
+    if (state.uploadedImage) {
+      state.labelStyle.mode = 'image';
+      state.labelImage = state.uploadedImage;
+      if (state.uploadedAspectRatio) {
+        state.imageAspectRatio = state.uploadedAspectRatio;
+        state.lockAspectRatio = true;
+      }
+      qrEditor.setLabelStyle(state.labelStyle);
+      qrEditor.setLabelImage(state.labelImage);
+    } else {
+      // Until user uploads a file, keep white preview clean
+      state.labelStyle.mode = 'white';
+      qrEditor.setLabelStyle(state.labelStyle);
+      qrEditor.setLabelImage(null);
+    }
+    updateAspectRatioUI();
+    recalculateLayout(false);
+  } else if (mode === 'sample') {
+    state.labelStyle.mode = 'image';
+    qrEditor.setLabelStyle(state.labelStyle);
+    const tmpl = SAMPLE_TEMPLATES.find((t) => t.id === state.selectedTemplateId) || SAMPLE_TEMPLATES[0];
+    selectSampleTemplate(tmpl);
+  }
+}
+
+/**
+ * Switches active code type ('qr' | 'barcode') — strictly one active at a time.
+ */
+function setCodeMode(mode) {
+  const nextMode = mode === 'barcode' ? 'barcode' : 'qr';
+  state.codeMode = nextMode;
+
+  document.querySelectorAll('.btn-code-mode').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-codemode') === nextMode);
+  });
+
+  const isBarcode = nextMode === 'barcode';
+  qrEditor.setQrConfig({ enabled: !isBarcode });
+  qrEditor.setBarcodeConfig({ enabled: isBarcode });
+  qrEditor.setActiveElement(nextMode);
+
+  document.getElementById('panelQrSettings')?.classList.toggle('collapsed', isBarcode);
+  document.getElementById('panelBarcodeSettings')?.classList.toggle('collapsed', !isBarcode);
+
+  updateBarcodeValidation();
+  recalculateLayout(false);
+}
+
+/**
+ * Validates current Barcode format against sample sequential code
+ */
+function updateBarcodeValidation() {
+  const noticeEl = document.getElementById('barcodeValidationNotice');
+  if (!noticeEl) return;
+  const bcCfg = qrEditor.getBarcodeConfig();
+  if (!bcCfg.enabled) {
+    noticeEl.style.display = 'none';
+    return;
+  }
+  const payload = formatCodeTemplate(bcCfg.payloadFormat, state.startingCode);
+  const res = validateBarcodeValue(bcCfg.format, payload);
+  if (res.valid) {
+    noticeEl.style.display = 'none';
+  } else {
+    noticeEl.style.display = 'block';
+    noticeEl.textContent = `⚠ "${payload}" is not valid for ${bcCfg.format} (${res.reason}). Switch to CODE128 or adjust Starting Code.`;
+  }
 }
 
 /**
@@ -170,7 +318,12 @@ function renderSamplePresets() {
  * Selects a pre-built sample label template
  */
 function selectSampleTemplate(tmpl) {
+  state.labelMode = 'sample';
+  state.labelStyle.mode = 'image';
   state.selectedTemplateId = tmpl.id;
+  document.querySelectorAll('.btn-preset-pill').forEach((b, idx) => {
+    b.classList.toggle('active', SAMPLE_TEMPLATES[idx]?.id === tmpl.id);
+  });
   state.labelImage = tmpl.generate(tmpl.defaultWidth * 300, tmpl.defaultHeight * 300);
   state.stickerWidth = tmpl.defaultWidth;
   state.stickerHeight = tmpl.defaultHeight;
@@ -183,7 +336,7 @@ function selectSampleTemplate(tmpl) {
   updateAspectRatioUI();
   updateSizeChipSelection(tmpl.defaultWidth, tmpl.defaultHeight);
 
-  // Update QR editor while preserving user's chosen background mode
+  qrEditor.setLabelStyle(state.labelStyle);
   qrEditor.setStickerDimensions(tmpl.defaultWidth, tmpl.defaultHeight);
   qrEditor.setLabelImage(state.labelImage);
   if (tmpl.suggestedQr) {
@@ -191,6 +344,7 @@ function selectSampleTemplate(tmpl) {
     const isTrans = curBgMode === 'transparent';
     qrEditor.setQrConfig({
       ...tmpl.suggestedQr,
+      enabled: state.codeMode !== 'barcode',
       backgroundMode: curBgMode,
       transparentBg: isTrans,
       backgroundBox: curBgMode === 'white_box',
@@ -198,7 +352,7 @@ function selectSampleTemplate(tmpl) {
       colorDark: qrEditor.qrConfig.colorDark || '#000000',
       margin: isTrans ? 0 : 1
     });
-    syncQrInputsFromEditor();
+    syncEditorInputs();
   }
 
   recalculateLayout(true);
@@ -208,6 +362,85 @@ function selectSampleTemplate(tmpl) {
  * Binds UI inputs, buttons, drag & drop, and modals
  */
 function bindControls() {
+  // Step 1: Label Source Mode Tabs
+  document.querySelectorAll('.btn-label-mode').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setLabelMode(btn.getAttribute('data-label-mode'));
+    });
+  });
+
+  // White Label Customization Controls
+  const updateWhiteStyle = (patch) => {
+    state.labelStyle = { ...state.labelStyle, ...patch };
+    qrEditor.setLabelStyle(state.labelStyle);
+    sheetPreview.updateStickerConfigs(qrEditor.getQrConfig(), qrEditor.getBarcodeConfig(), state.labelStyle);
+  };
+
+  const inpWhiteBgColor = document.getElementById('inpWhiteBgColor');
+  if (inpWhiteBgColor) {
+    inpWhiteBgColor.addEventListener('input', (e) => {
+      const lbl = document.getElementById('lblWhiteBgHex');
+      if (lbl) lbl.textContent = e.target.value.toUpperCase();
+      updateWhiteStyle({ bgColor: e.target.value });
+    });
+  }
+
+  const inpWhiteCornerRadius = document.getElementById('inpWhiteCornerRadius');
+  if (inpWhiteCornerRadius) {
+    inpWhiteCornerRadius.addEventListener('input', (e) => {
+      updateWhiteStyle({ cornerRadiusMm: Math.max(0, parseFloat(e.target.value) || 0) });
+    });
+  }
+
+  const selWhiteBorder = document.getElementById('selWhiteBorder');
+  if (selWhiteBorder) {
+    selWhiteBorder.addEventListener('change', (e) => {
+      const val = e.target.value;
+      updateWhiteStyle({
+        showBorder: val !== 'none',
+        borderWidthMm: val !== 'none' ? parseFloat(val) : 0.3
+      });
+    });
+  }
+
+  const inpWhiteBorderColor = document.getElementById('inpWhiteBorderColor');
+  if (inpWhiteBorderColor) {
+    inpWhiteBorderColor.addEventListener('input', (e) => {
+      const lbl = document.getElementById('lblWhiteBorderHex');
+      if (lbl) lbl.textContent = e.target.value.toUpperCase();
+      updateWhiteStyle({ borderColor: e.target.value });
+    });
+  }
+
+  const chkWhiteTitle = document.getElementById('chkWhiteTitle');
+  if (chkWhiteTitle) {
+    chkWhiteTitle.addEventListener('change', (e) => {
+      document.getElementById('whiteTitleFields')?.classList.toggle('collapsed', !e.target.checked);
+      updateWhiteStyle({ showTitle: e.target.checked });
+    });
+  }
+
+  const bindWhiteTextField = (id, prop, isNum = false) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      updateWhiteStyle({ [prop]: isNum ? (parseFloat(e.target.value) || 0) : e.target.value });
+    });
+  };
+  bindWhiteTextField('inpWhiteTitleText', 'titleText');
+  bindWhiteTextField('inpWhiteSubtitleText', 'subtitleText');
+  bindWhiteTextField('inpWhiteTitleFontPt', 'titleFontPt', true);
+  bindWhiteTextField('inpWhiteTitleY', 'titleYPosMm', true);
+
+  document.getElementById('selWhiteTitleAlign')?.addEventListener('change', (e) => {
+    updateWhiteStyle({ titleAlign: e.target.value });
+  });
+  document.getElementById('inpWhiteTitleColor')?.addEventListener('input', (e) => {
+    const lbl = document.getElementById('lblWhiteTitleHex');
+    if (lbl) lbl.textContent = e.target.value.toUpperCase();
+    updateWhiteStyle({ titleColor: e.target.value });
+  });
+
   // File Upload Dropzone
   const dropzone = document.getElementById('dropzoneEl');
   const fileInput = document.getElementById('fileInput');
@@ -254,6 +487,7 @@ function bindControls() {
       document.getElementById('inpStickerHeight').value = h;
       updateSizeChipSelection(w, h);
       qrEditor.setStickerDimensions(w, h);
+      syncEditorInputs();
       recalculateLayout(true);
     });
   });
@@ -281,6 +515,7 @@ function bindControls() {
         inpStickerH.value = h;
       }
       qrEditor.setStickerDimensions(state.stickerWidth, state.stickerHeight);
+      syncEditorInputs();
       updateSizeChipSelection(state.stickerWidth, state.stickerHeight);
       recalculateLayout(false);
     }
@@ -296,6 +531,7 @@ function bindControls() {
         inpStickerW.value = w;
       }
       qrEditor.setStickerDimensions(state.stickerWidth, state.stickerHeight);
+      syncEditorInputs();
       updateSizeChipSelection(state.stickerWidth, state.stickerHeight);
       recalculateLayout(false);
     }
@@ -335,7 +571,15 @@ function bindControls() {
   inpStartingCode.addEventListener('input', () => {
     state.startingCode = inpStartingCode.value.trim() || 'A00001';
     qrEditor.setSampleCode(state.startingCode);
+    updateBarcodeValidation();
     recalculateLayout(false);
+  });
+
+  // Step 3: Code Type Switcher (QR Code OR Barcode — one at a time)
+  document.querySelectorAll('.btn-code-mode').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCodeMode(btn.getAttribute('data-codemode'));
+    });
   });
 
   // Orientation Mode
@@ -444,7 +688,7 @@ function bindControls() {
     inpQrX.addEventListener('input', (e) => {
       const val = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
       qrEditor.setQrConfig({ xMm: val, xInch: val / 25.4 });
-      if (sheetPreview) sheetPreview.updateQrConfig(qrEditor.getQrConfig());
+      if (sheetPreview) sheetPreview.updateStickerConfigs(qrEditor.getQrConfig(), qrEditor.getBarcodeConfig(), state.labelStyle);
     });
   }
 
@@ -453,9 +697,14 @@ function bindControls() {
     inpQrY.addEventListener('input', (e) => {
       const val = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
       qrEditor.setQrConfig({ yMm: val, yInch: val / 25.4 });
-      if (sheetPreview) sheetPreview.updateQrConfig(qrEditor.getQrConfig());
+      if (sheetPreview) sheetPreview.updateStickerConfigs(qrEditor.getQrConfig(), qrEditor.getBarcodeConfig(), state.labelStyle);
     });
   }
+
+  document.getElementById('inpQrPayloadFormat')?.addEventListener('input', (e) => {
+    qrEditor.setQrConfig({ payloadFormat: e.target.value });
+    recalculateLayout(false);
+  });
 
   document.getElementById('selErrorCorrection').addEventListener('change', (e) => {
     qrEditor.setQrConfig({ errorCorrection: e.target.value });
@@ -498,6 +747,93 @@ function bindControls() {
       recalculateLayout(false);
     });
   }
+
+  // Barcode Studio Controls
+  const setBarcodeBgMode = (mode) => {
+    document.querySelectorAll('.btn-bc-bg-mode').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+    qrEditor.setBarcodeConfig({ backgroundMode: mode });
+    recalculateLayout(false);
+  };
+
+  document.querySelectorAll('.btn-bc-bg-mode').forEach((btn) => {
+    btn.addEventListener('click', () => setBarcodeBgMode(btn.getAttribute('data-mode')));
+  });
+
+  const setBarcodeColor = (color) => {
+    document.querySelectorAll('.btn-bc-color-swatch').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-color') === color);
+    });
+    const inpCustom = document.getElementById('inpCustomBarcodeColor');
+    if (inpCustom && color !== '#ffffff') inpCustom.value = color;
+    qrEditor.setBarcodeConfig({ colorDark: color });
+    recalculateLayout(false);
+  };
+
+  document.querySelectorAll('.btn-bc-color-swatch').forEach((btn) => {
+    btn.addEventListener('click', () => setBarcodeColor(btn.getAttribute('data-color')));
+  });
+  document.getElementById('inpCustomBarcodeColor')?.addEventListener('input', (e) => {
+    setBarcodeColor(e.target.value);
+  });
+
+  document.getElementById('selBarcodeFormat')?.addEventListener('change', (e) => {
+    qrEditor.setBarcodeConfig({ format: e.target.value });
+    updateBarcodeValidation();
+    recalculateLayout(false);
+  });
+
+  document.getElementById('selBarcodeRotation')?.addEventListener('change', (e) => {
+    const newDeg = parseInt(e.target.value, 10) || 0;
+    const cur = qrEditor.getBarcodeConfig();
+    if (cur.rotationDeg !== newDeg) {
+      qrEditor.setBarcodeConfig({
+        rotationDeg: newDeg,
+        widthMm: cur.heightMm,
+        heightMm: cur.widthMm
+      });
+      syncEditorInputs();
+      recalculateLayout(false);
+    }
+  });
+
+  const bindBarcodeNumeric = (id, prop, minVal, precision = 10, refreshOnlyPreview = false) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      const raw = parseFloat(e.target.value);
+      const val = Math.round((isNaN(raw) ? minVal : Math.max(minVal, raw)) * precision) / precision;
+      qrEditor.setBarcodeConfig({ [prop]: val });
+      if (refreshOnlyPreview && sheetPreview) {
+        sheetPreview.updateStickerConfigs(qrEditor.getQrConfig(), qrEditor.getBarcodeConfig(), state.labelStyle);
+      } else {
+        recalculateLayout(false);
+      }
+    });
+  };
+  bindBarcodeNumeric('inpBarcodeWidth', 'widthMm', 12, 10);
+  bindBarcodeNumeric('inpBarcodeHeight', 'heightMm', 6, 10);
+  bindBarcodeNumeric('inpBarcodeX', 'xMm', 0, 100, true);
+  bindBarcodeNumeric('inpBarcodeY', 'yMm', 0, 100, true);
+  bindBarcodeNumeric('inpBarcodeFontSize', 'fontSizePt', 5, 1);
+  bindBarcodeNumeric('inpBarcodeMargin', 'quietMargin', 0, 1);
+
+  document.getElementById('inpBarcodePayloadFormat')?.addEventListener('input', (e) => {
+    qrEditor.setBarcodeConfig({ payloadFormat: e.target.value });
+    updateBarcodeValidation();
+    recalculateLayout(false);
+  });
+
+  document.getElementById('inpBarcodeTextFormat')?.addEventListener('input', (e) => {
+    qrEditor.setBarcodeConfig({ textFormat: e.target.value });
+    recalculateLayout(false);
+  });
+
+  document.getElementById('selBarcodeShowText')?.addEventListener('change', (e) => {
+    qrEditor.setBarcodeConfig({ displayValue: e.target.value === 'true' });
+    recalculateLayout(false);
+  });
 
   // Accordion Toggles
   bindAccordion('btnToggleQrOptions', 'qrOptionsContent', 'qrAccordionArrow');
@@ -640,20 +976,25 @@ function updateSizeChipSelection(w, h) {
   });
 }
 
-function syncQrInputsFromEditor() {
+function syncEditorInputs() {
   const cfg = qrEditor.getQrConfig();
-  const inpQrSize = document.getElementById('inpQrSize');
-  if (inpQrSize && document.activeElement !== inpQrSize) {
-    inpQrSize.value = cfg.sizeMm !== undefined ? cfg.sizeMm : Math.round((cfg.sizeInch || 1) * 25.4);
-  }
-  const inpQrX = document.getElementById('inpQrX');
-  if (inpQrX && document.activeElement !== inpQrX) {
-    inpQrX.value = (cfg.xMm || 0).toFixed(2);
-  }
-  const inpQrY = document.getElementById('inpQrY');
-  if (inpQrY && document.activeElement !== inpQrY) {
-    inpQrY.value = (cfg.yMm || 0).toFixed(2);
-  }
+  const bcCfg = qrEditor.getBarcodeConfig();
+
+  const setIfIdle = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) {
+      el.value = value;
+    }
+  };
+
+  setIfIdle('inpQrSize', cfg.sizeMm !== undefined ? cfg.sizeMm : Math.round((cfg.sizeInch || 1) * 25.4));
+  setIfIdle('inpQrX', (cfg.xMm || 0).toFixed(2));
+  setIfIdle('inpQrY', (cfg.yMm || 0).toFixed(2));
+
+  setIfIdle('inpBarcodeWidth', bcCfg.widthMm ?? 52);
+  setIfIdle('inpBarcodeHeight', bcCfg.heightMm ?? 20);
+  setIfIdle('inpBarcodeX', (bcCfg.xMm || 0).toFixed(2));
+  setIfIdle('inpBarcodeY', (bcCfg.yMm || 0).toFixed(2));
 }
 
 /**
@@ -667,8 +1008,18 @@ function handleImageUpload(file) {
 
   const reader = new FileReader();
   reader.onload = (e) => {
+    state.labelMode = 'upload';
+    state.labelStyle.mode = 'image';
+    state.uploadedImage = e.target.result;
     state.labelImage = e.target.result;
     state.selectedTemplateId = null;
+
+    document.querySelectorAll('.btn-label-mode').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-label-mode') === 'upload');
+    });
+    document.getElementById('panelWhiteLabel')?.classList.add('collapsed');
+    document.getElementById('panelUploadDesign')?.classList.remove('collapsed');
+    document.getElementById('panelSampleDesign')?.classList.add('collapsed');
     document.querySelectorAll('.btn-preset-pill').forEach(b => b.classList.remove('active'));
 
     // Check natural aspect ratio of uploaded image - STRICT ASPECT RATIO PRESERVATION
@@ -679,6 +1030,7 @@ function handleImageUpload(file) {
 
       if (naturalW > 0 && naturalH > 0) {
         const exactAspectRatio = naturalW / naturalH;
+        state.uploadedAspectRatio = exactAspectRatio;
         state.imageAspectRatio = exactAspectRatio;
         state.lockAspectRatio = true; // Always lock aspect ratio to uploaded design
 
@@ -696,8 +1048,10 @@ function handleImageUpload(file) {
         updateSizeChipSelection(currentWidth, newHeight);
       }
 
+      qrEditor.setLabelStyle(state.labelStyle);
       qrEditor.setStickerDimensions(state.stickerWidth, state.stickerHeight);
       qrEditor.setLabelImage(state.labelImage);
+      syncEditorInputs();
       recalculateLayout(true);
     };
     img.src = state.labelImage;
@@ -709,8 +1063,6 @@ function handleImageUpload(file) {
  * Main Layout Recalculation and HUD updater
  */
 function recalculateLayout(showConfettiOnOptimalChange = false) {
-  const qrConfig = qrEditor.getQrConfig();
-
   const layout = optimizeLayout({
     sheetWidth: state.sheetWidth,
     sheetHeight: state.sheetHeight,
@@ -767,9 +1119,7 @@ function recalculateLayout(showConfettiOnOptimalChange = false) {
   sheetPreview.showCropMarks = state.showCropMarks;
   sheetPreview.setData({
     layout,
-    labelImage: state.labelImage,
-    stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-    qrConfig
+    ...getStickerRenderParams()
   });
 }
 
@@ -787,8 +1137,13 @@ async function openStickerInspector(sticker) {
   const w = sticker.widthMm !== undefined ? sticker.widthMm : sticker.widthInch * 25.4;
   const h = sticker.heightMm !== undefined ? sticker.heightMm : sticker.heightInch * 25.4;
 
+  const renderParams = getStickerRenderParams();
+  const qrPayload = formatCodeTemplate(renderParams.qrConfig.payloadFormat, sticker.code);
+  const bcPayload = formatCodeTemplate(renderParams.barcodeConfig.payloadFormat, sticker.code);
+
   inspMetaText.innerHTML = `
-    <div><strong>Sequential QR Payload:</strong> <span style="color: var(--accent-amber); font-family: var(--font-mono); font-weight: bold;">${sticker.code}</span></div>
+    ${renderParams.qrConfig.enabled !== false ? `<div><strong>Sequential QR Payload:</strong> <span style="color: var(--accent-amber); font-family: var(--font-mono); font-weight: bold;">${qrPayload}</span></div>` : ''}
+    ${renderParams.barcodeConfig.enabled ? `<div><strong>Sequential Barcode (${renderParams.barcodeConfig.format}):</strong> <span style="color: #38bdf8; font-family: var(--font-mono); font-weight: bold;">${bcPayload}</span></div>` : ''}
     <div><strong>Physical Dimensions:</strong> ${w.toFixed(1)} × ${h.toFixed(1)} mm (Scale: 100% / 300 DPI)</div>
     <div><strong>Sheet Location:</strong> Sheet ${sticker.sheetIndex + 1}, Row ${sticker.row + 1}, Column ${sticker.col + 1}</div>
     <div><strong>Physical Coordinates on Sheet:</strong> X = ${x.toFixed(1)} mm, Y = ${y.toFixed(1)} mm</div>
@@ -796,10 +1151,8 @@ async function openStickerInspector(sticker) {
 
   // Render high-res sticker to inspector canvas
   const canvas = await renderCompositeSticker({
-    labelImage: state.labelImage,
+    ...renderParams,
     code: sticker.code,
-    stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-    qrConfig: qrEditor.getQrConfig(),
     isRotated: false,
     dpi: 300
   });
@@ -814,10 +1167,8 @@ async function downloadActiveInspectorSticker() {
   if (!state.activeInspectorSticker) return;
   const s = state.activeInspectorSticker;
   const canvas = await renderCompositeSticker({
-    labelImage: state.labelImage,
+    ...getStickerRenderParams(),
     code: s.code,
-    stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-    qrConfig: qrEditor.getQrConfig(),
     isRotated: false,
     dpi: 300
   });
@@ -841,9 +1192,7 @@ async function handleExportPdf() {
     const filename = `PrintReady_305x457mm_CMYK_${state.startingCode}_${state.totalRequired}Stickers.pdf`;
     await downloadPdf({
       layout: state.layoutResult,
-      labelImage: state.labelImage,
-      stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-      qrConfig: qrEditor.getQrConfig(),
+      ...getStickerRenderParams(),
       options: {
         showCropMarks: state.showCropMarks,
         showJobHeader: false,
@@ -867,9 +1216,7 @@ async function handleExportCurrentPng() {
     const curIdx = sheetPreview.currentSheetIndex || 0;
     await downloadSingleSheetPng({
       layout: state.layoutResult,
-      labelImage: state.labelImage,
-      stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-      qrConfig: qrEditor.getQrConfig(),
+      ...getStickerRenderParams(),
       dpi: 300,
       showCropMarks: state.showCropMarks,
       showJobHeader: false
@@ -884,9 +1231,7 @@ async function handleExportAllPngs() {
   try {
     await downloadAllPngSheetsZip({
       layout: state.layoutResult,
-      labelImage: state.labelImage,
-      stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-      qrConfig: qrEditor.getQrConfig(),
+      ...getStickerRenderParams(),
       dpi: 300,
       showCropMarks: state.showCropMarks,
       showJobHeader: false
@@ -904,9 +1249,7 @@ async function handleExportIndividualStickers() {
   try {
     await downloadIndividualStickersZip({
       layout: state.layoutResult,
-      labelImage: state.labelImage,
-      stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-      qrConfig: qrEditor.getQrConfig()
+      ...getStickerRenderParams()
     }, updateProgress);
     triggerCelebration();
   } catch (err) {
@@ -921,9 +1264,7 @@ async function handleExportMasterZip() {
   try {
     await downloadCompletePackageZip({
       layout: state.layoutResult,
-      labelImage: state.labelImage,
-      stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-      qrConfig: qrEditor.getQrConfig(),
+      ...getStickerRenderParams(),
       options: {
         showCropMarks: state.showCropMarks,
         showJobHeader: false,
@@ -1009,9 +1350,7 @@ async function executePrint() {
         const sheetCanvas = await renderFullSheetCanvas({
           layout: state.layoutResult,
           sheetIndex: sIndex,
-          labelImage: state.labelImage,
-          stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-          qrConfig: qrEditor.getQrConfig(),
+          ...getStickerRenderParams(),
           dpi: 300,
           showCropMarks: state.showCropMarks,
           showJobHeader: false
@@ -1050,9 +1389,7 @@ async function executePrint() {
 
       const doc = await generatePrintReadyPdf({
         layout: pdfLayout,
-        labelImage: state.labelImage,
-        stickerSize: { width: state.stickerWidth, height: state.stickerHeight },
-        qrConfig: qrEditor.getQrConfig(),
+        ...getStickerRenderParams(),
         options: {
           showCropMarks: state.showCropMarks,
           showJobHeader: false,

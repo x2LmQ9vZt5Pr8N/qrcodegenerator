@@ -10,8 +10,10 @@ export class SheetPreview {
     this.options = options;
     this.layout = null;
     this.labelImage = null;
+    this.labelStyle = { mode: 'white', bgColor: '#ffffff' };
     this.stickerSize = { width: 100, height: 75 };
     this.qrConfig = {};
+    this.barcodeConfig = {};
     
     this.currentSheetIndex = 0;
     this.zoomLevel = 1.0; // 1.0 = Fit to container
@@ -161,16 +163,25 @@ export class SheetPreview {
     });
   }
 
-  setData({ layout, labelImage, stickerSize, qrConfig }) {
+  setData({ layout, labelImage, labelStyle, stickerSize, qrConfig, barcodeConfig }) {
     this.layout = layout;
     this.labelImage = labelImage;
+    if (labelStyle) this.labelStyle = labelStyle;
     this.stickerSize = stickerSize;
     this.qrConfig = qrConfig;
+    if (barcodeConfig) this.barcodeConfig = barcodeConfig;
 
     if (this.currentSheetIndex >= (layout?.sheets?.length || 1)) {
       this.currentSheetIndex = 0;
     }
 
+    this.render();
+  }
+
+  updateStickerConfigs(qrConfig, barcodeConfig, labelStyle) {
+    if (qrConfig) this.qrConfig = qrConfig;
+    if (barcodeConfig) this.barcodeConfig = barcodeConfig;
+    if (labelStyle) this.labelStyle = labelStyle;
     this.render();
   }
 
@@ -258,8 +269,10 @@ export class SheetPreview {
         layout: this.layout,
         sheetIndex: this.currentSheetIndex,
         labelImage: this.labelImage,
+        labelStyle: this.labelStyle,
         stickerSize: this.stickerSize,
         qrConfig: this.qrConfig,
+        barcodeConfig: this.barcodeConfig,
         dpi: previewDpi,
         showCropMarks: this.showCropMarks,
         showJobHeader: this.showJobHeader
